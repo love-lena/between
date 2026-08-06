@@ -43,7 +43,8 @@ test("source includes the editable, copyable, and comparable result flow", async
   assert.match(page, /navigator\.clipboard\.writeText\(shareText\)/);
   assert.match(page, /LIVE COPY PREVIEW/);
   assert.match(page, /Revise answers/);
-  assert.match(page, /five bands hide the exact response/);
+  assert.match(page, /◆ approximate · exact hidden/);
+  assert.match(page, /① identity · ② expression/);
   assert.match(page, /index === position \? "◆" : "◇"/);
   assert.match(page, /SHARE THE SHAPE, NOT THE DETAIL/);
   assert.match(page, /role="status" aria-live="polite"/);

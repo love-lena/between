@@ -96,6 +96,7 @@ const QUESTIONS: Question[] = [
 ];
 
 const DIMENSION_LABELS = QUESTIONS.map((question) => question.title);
+const SHARE_NUMBERS = ["①", "②", "③", "④", "⑤", "⑥", "⑦"];
 
 const VALUE_STRENGTHS = [
   "Strongly",
@@ -113,18 +114,20 @@ function choiceLabel(question: Question, index: number) {
 }
 
 function makeShareText(answers: Record<string, number>) {
-  const rows = QUESTIONS.flatMap((question) => {
+  const rows = QUESTIONS.map((question, questionIndex) => {
     const value = answers[question.id] ?? 4;
     const position = Math.round(((value - 1) / 6) * 4);
-    const marker = Array.from({ length: 5 }, (_, index) => index === position ? "◆" : "◇").join(" ");
-    return [`${question.title}:`, `${question.shortLeft}  ${marker}  ${question.shortRight}`];
+    const marker = Array.from({ length: 5 }, (_, index) => index === position ? "◆" : "◇").join("");
+    return `${SHARE_NUMBERS[questionIndex]} ${marker}  ${question.shortLeft}→${question.shortRight}`;
   });
 
   return [
-    "BETWEEN / Gender & sexuality profile",
+    "BETWEEN · GENDER & SEXUALITY",
     ...rows,
     "",
-    "◆ approximate position · five bands hide the exact response",
+    "① identity · ② expression · ③ orientation · ④ drive",
+    "⑤ romance · ⑥ relationships · ⑦ exploration",
+    "◆ approximate · exact hidden",
   ].join("\n");
 }
 
