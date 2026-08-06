@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Between — A spectrum exercise",
-  description: "Six discrete choices for a more honest picture of where you stand between useful ideas.",
+  title: "Between — Gender and sexuality profile",
+  description: "Seven discrete dimensions across gender, attraction, desire, relationships, and exploration.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

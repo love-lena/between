@@ -14,18 +14,21 @@ async function render() {
   );
 }
 
-test("server-renders the complete seven-cell questionnaire", async () => {
+test("server-renders all seven gender and sexuality dimensions", async () => {
   const response = await render();
   assert.equal(response.status, 200);
 
   const html = await response.text();
-  assert.match(html, /<title>Between — A spectrum exercise<\/title>/i);
-  assert.match(html, /Discrete choices avoid the false precision of sliders/);
-  assert.equal((html.match(/type="radio"/g) ?? []).length, 42);
-  assert.equal((html.match(/role="radiogroup"/g) ?? []).length, 6);
-  assert.match(html, /aria-label="Strongly A: Broad agreement"/);
-  assert.match(html, /aria-label="Neutral: Neutral"/);
-  assert.match(html, /aria-label="Strongly B: A clear decider"/);
+  assert.match(html, /<title>Between — Gender and sexuality profile<\/title>/i);
+  assert.match(html, /Identity, attraction, desire, and behavior can differ/);
+  assert.equal((html.match(/type="radio"/g) ?? []).length, 49);
+  assert.equal((html.match(/role="radiogroup"/g) ?? []).length, 7);
+  assert.match(html, /Gender identity/);
+  assert.match(html, /Sexual orientation/);
+  assert.match(html, /Relationship attitude/);
+  assert.match(html, /aria-label="Strongly Masculine-aligned"/);
+  assert.match(html, /aria-label="Neither \/ mixed"/);
+  assert.match(html, /aria-label="Strongly Feminine-aligned"/);
   assert.doesNotMatch(html, /type="range"/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/);
 });
@@ -39,8 +42,8 @@ test("source includes the editable, copyable result flow", async () => {
   assert.match(page, /navigator\.clipboard\.writeText\(shareText\)/);
   assert.match(page, /LIVE COPY PREVIEW/);
   assert.match(page, /Revise answers/);
-  assert.match(page, /Five bands show direction, not individual answers\./);
+  assert.match(page, /Five bands show direction without the exact response\./);
   assert.match(page, /SHARE THE SHAPE, NOT THE DETAIL/);
   assert.match(page, /role="status" aria-live="polite"/);
-  assert.match(layout, /title: "Between — A spectrum exercise"/);
+  assert.match(layout, /title: "Between — Gender and sexuality profile"/);
 });

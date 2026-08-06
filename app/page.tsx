@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 type Question = {
   id: string;
   number: string;
+  title: string;
   prompt: string;
   left: string;
+  center: string;
   right: string;
   shortLeft: string;
   shortRight: string;
@@ -14,84 +16,112 @@ type Question = {
 
 const QUESTIONS: Question[] = [
   {
-    id: "decisions",
+    id: "gender-identity",
     number: "01",
-    prompt: "A good group decision should prioritize…",
-    left: "Broad agreement",
-    right: "A clear decider",
-    shortLeft: "Consensus",
-    shortRight: "Decider",
+    title: "Gender identity",
+    prompt: "Which description is closest to the current experience of gender?",
+    left: "Masculine-aligned",
+    center: "Neither / mixed",
+    right: "Feminine-aligned",
+    shortLeft: "Masculine",
+    shortRight: "Feminine",
   },
   {
-    id: "planning",
+    id: "gender-expression",
     number: "02",
-    prompt: "When starting something uncertain, it is better to…",
-    left: "Plan the route",
-    right: "Learn by moving",
-    shortLeft: "Plan",
-    shortRight: "Explore",
+    title: "Gender expression",
+    prompt: "How does gender most often show up in presentation or style?",
+    left: "Masculine",
+    center: "Neutral / mixed",
+    right: "Feminine",
+    shortLeft: "Masculine",
+    shortRight: "Feminine",
   },
   {
-    id: "rules",
+    id: "sexual-orientation",
     number: "03",
-    prompt: "Rules work best when they are…",
-    left: "Consistent for everyone",
-    right: "Adapted to context",
-    shortLeft: "Consistent",
-    shortRight: "Contextual",
+    title: "Sexual orientation",
+    prompt: "When sexual attraction is present, where does it tend to point?",
+    left: "Toward men",
+    center: "No single-gender pull",
+    right: "Toward women",
+    shortLeft: "Men",
+    shortRight: "Women",
   },
   {
-    id: "work",
+    id: "sexual-drive",
     number: "04",
-    prompt: "Your best focused work happens with…",
-    left: "Shared momentum",
-    right: "Protected solitude",
-    shortLeft: "Together",
-    shortRight: "Solo",
+    title: "Sexual drive",
+    prompt: "How often or strongly does sexual desire tend to appear?",
+    left: "Little or none",
+    center: "Variable",
+    right: "Frequent / strong",
+    shortLeft: "Low",
+    shortRight: "High",
   },
   {
-    id: "change",
+    id: "romantic-desire",
     number: "05",
-    prompt: "Lasting change is more often created through…",
-    left: "Steady refinement",
-    right: "Decisive breaks",
-    shortLeft: "Refine",
-    shortRight: "Reinvent",
+    title: "Romantic desire",
+    prompt: "How often or strongly does romantic desire tend to appear?",
+    left: "Little or none",
+    center: "Variable",
+    right: "Frequent / strong",
+    shortLeft: "Low",
+    shortRight: "High",
   },
   {
-    id: "ideas",
+    id: "relationship-attitude",
     number: "06",
-    prompt: "A promising idea should first be tested for…",
-    left: "Practical usefulness",
-    right: "Original ambition",
-    shortLeft: "Useful",
-    shortRight: "Original",
+    title: "Relationship attitude",
+    prompt: "Which relationship structure feels most natural or appealing?",
+    left: "Exclusive / monogamous",
+    center: "Depends on context",
+    right: "Open / polyamorous",
+    shortLeft: "Exclusive",
+    shortRight: "Open",
+  },
+  {
+    id: "sexual-exploration",
+    number: "07",
+    title: "Sexual exploration",
+    prompt: "What kind of sexual experience feels most appealing?",
+    left: "Familiar / consistent",
+    center: "A mix of both",
+    right: "Novel / varied",
+    shortLeft: "Familiar",
+    shortRight: "Exploratory",
   },
 ];
 
-const VALUE_LABELS = [
-  "Strongly A",
-  "Mostly A",
-  "Slightly A",
+const VALUE_STRENGTHS = [
+  "Strongly",
+  "Mostly",
+  "Slightly",
   "Neutral",
-  "Slightly B",
-  "Mostly B",
-  "Strongly B",
+  "Slightly",
+  "Mostly",
+  "Strongly",
 ];
+
+function choiceLabel(question: Question, index: number) {
+  if (index === 3) return question.center;
+  return `${VALUE_STRENGTHS[index]} ${index < 3 ? question.left : question.right}`;
+}
 
 function makeShareText(answers: Record<string, number>) {
   const rows = QUESTIONS.map((question) => {
     const value = answers[question.id] ?? 4;
     const filled = Math.max(1, Math.min(5, Math.round(((value - 1) / 6) * 4) + 1));
-    return `${question.shortLeft.padEnd(10, " ")} ${"◼️".repeat(filled)}${"◻️".repeat(5 - filled)} ${question.shortRight}`;
+    return `${question.title.padEnd(21, " ")} ${question.shortLeft} ${"◼️".repeat(filled)}${"◻️".repeat(5 - filled)} ${question.shortRight}`;
   });
 
   return [
-    "BETWEEN / My spectrum profile",
+    "BETWEEN / Gender & sexuality profile",
     ...rows,
     "",
-    "◼️ leans left  ·  ◻️ leans right",
-    "Five bands show direction, not individual answers.",
+    "Each row runs from its left label to its right label.",
+    "Five bands show direction without the exact response.",
   ].join("\n");
 }
 
@@ -101,7 +131,7 @@ export default function Home() {
   const [copied, setCopied] = useState(false);
   const answeredCount = Object.keys(answers).length;
   const complete = answeredCount === QUESTIONS.length;
-  const shareText = useMemo(() => makeShareText(answers), [answers]);
+  const shareText = makeShareText(answers);
 
   const updateAnswer = (id: string, value: number) => {
     setAnswers((current) => ({ ...current, [id]: value }));
@@ -109,15 +139,8 @@ export default function Home() {
   };
 
   const copyResults = async () => {
-    try {
-      await navigator.clipboard.writeText(shareText);
-      setCopied(true);
-    } catch {
-      const area = document.querySelector<HTMLTextAreaElement>("#share-preview");
-      area?.select();
-      document.execCommand("copy");
-      setCopied(true);
-    }
+    await navigator.clipboard.writeText(shareText);
+    setCopied(true);
   };
 
   return (
@@ -128,7 +151,7 @@ export default function Home() {
           <span>BETWEEN</span>
         </a>
         <div className="header-meta">
-          <span>{view === "quiz" ? "6 questions" : "Your profile"}</span>
+          <span>{view === "quiz" ? "7 dimensions" : "Profile"}</span>
           <span className="hairline" aria-hidden="true" />
           <span>No account</span>
         </div>
@@ -137,36 +160,45 @@ export default function Home() {
       {view === "quiz" ? (
         <>
           <section className="intro" id="top">
-            <p className="eyebrow">A SMALL EXERCISE IN NUANCE</p>
-            <h1>Where do you fall<br />between two ideas?</h1>
+            <p className="eyebrow">GENDER, ATTRACTION & RELATIONSHIPS</p>
+            <h1>Seven dimensions.<br />No single label.</h1>
             <div className="intro-copy">
               <p>
-                Choose the position that feels closest—not a mathematically precise point.
-                Seven clear options make differences legible, comparable, and easy to revisit.
+                Choose the position closest to current experience. Seven clear options preserve
+                nuance without pretending to measure an exact point.
               </p>
               <p className="quiet">
-                Discrete choices avoid the false precision of sliders while preserving useful nuance.
+                Identity, attraction, desire, and behavior can differ. Each dimension stands on its own.
               </p>
             </div>
           </section>
 
-          <form className="quiz" onSubmit={(event) => { event.preventDefault(); if (complete) setView("results"); }}>
+          <form
+            className="quiz"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (complete) setView("results");
+            }}
+          >
             {QUESTIONS.map((question) => {
               const selected = answers[question.id];
               return (
                 <fieldset className={`question ${selected ? "answered" : ""}`} key={question.id}>
                   <legend>
                     <span className="question-number">{question.number}</span>
-                    <span>{question.prompt}</span>
+                    <span>
+                      <span className="question-title">{question.title}</span>
+                      <span className="question-prompt">{question.prompt}</span>
+                    </span>
                   </legend>
                   <div className="scale-wrap">
                     <div className="scale-labels" aria-hidden="true">
                       <span>{question.left}</span>
-                      <span>Neutral</span>
+                      <span>{question.center}</span>
                       <span>{question.right}</span>
                     </div>
                     <div className="scale" role="radiogroup" aria-label={`${question.left} to ${question.right}`}>
-                      {VALUE_LABELS.map((label, index) => {
+                      {VALUE_STRENGTHS.map((_, index) => {
                         const value = index + 1;
                         return (
                           <label className="choice" key={value}>
@@ -176,7 +208,7 @@ export default function Home() {
                               value={value}
                               checked={selected === value}
                               onChange={() => updateAnswer(question.id, value)}
-                              aria-label={`${label}: ${index < 3 ? question.left : index > 3 ? question.right : "Neutral"}`}
+                              aria-label={choiceLabel(question, index)}
                             />
                             <span aria-hidden="true">{value}</span>
                           </label>
@@ -184,7 +216,9 @@ export default function Home() {
                       })}
                     </div>
                     <div className="mobile-anchors" aria-hidden="true">
-                      <span>A</span><span>Neutral</span><span>B</span>
+                      <span>{question.left}</span>
+                      <span>{question.center}</span>
+                      <span>{question.right}</span>
                     </div>
                   </div>
                 </fieldset>
@@ -199,7 +233,7 @@ export default function Home() {
                 </div>
               </div>
               <button className="primary" type="submit" disabled={!complete}>
-                See my profile <span aria-hidden="true">→</span>
+                View profile <span aria-hidden="true">→</span>
               </button>
             </div>
           </form>
@@ -207,12 +241,12 @@ export default function Home() {
       ) : (
         <section className="results" id="top">
           <div className="results-heading">
-            <p className="eyebrow">YOUR SPECTRUM PROFILE</p>
-            <h1>Not a type.<br />A set of tendencies.</h1>
-            <p>Each marker shows where your response sits between two useful instincts. There is no ideal shape.</p>
+            <p className="eyebrow">GENDER & SEXUALITY PROFILE</p>
+            <h1>One profile.<br />Seven dimensions.</h1>
+            <p>Each marker reflects a current self-description. No position is a diagnosis, score, or ideal.</p>
           </div>
 
-          <div className="profile-card" aria-label="Your result profile">
+          <div className="profile-card" aria-label="Spectrum result profile">
             {QUESTIONS.map((question) => {
               const value = answers[question.id];
               return (
@@ -221,7 +255,7 @@ export default function Home() {
                   <div className="profile-line">
                     <span className="line-center" aria-hidden="true" />
                     <span className="profile-dot" style={{ left: `${((value - 1) / 6) * 100}%` }}>
-                      <span className="sr-only">{VALUE_LABELS[value - 1]}</span>
+                      <span className="sr-only">{choiceLabel(question, value - 1)}</span>
                     </span>
                   </div>
                 </div>
@@ -231,14 +265,14 @@ export default function Home() {
 
           <div className="result-actions">
             <button className="text-button" type="button" onClick={() => setView("quiz")}>← Revise answers</button>
-            <p>Your answers stay in this browser tab only.</p>
+            <p>Answers stay in this browser tab only.</p>
           </div>
 
           <div className="share-section">
             <div className="share-copy">
               <p className="eyebrow">SHARE THE SHAPE, NOT THE DETAIL</p>
               <h2>Made to copy.<br />Readable anywhere.</h2>
-              <p>The five-band summary keeps the direction of your profile without publishing every exact response.</p>
+              <p>The five-band summary keeps the profile readable without publishing every exact response.</p>
               <button className="primary copy-button" type="button" onClick={copyResults}>
                 {copied ? "Copied" : "Copy results"} <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
               </button>
@@ -253,8 +287,8 @@ export default function Home() {
       )}
 
       <footer>
-        <span>BETWEEN / A spectrum exercise</span>
-        <span>Nuance without false precision.</span>
+        <span>BETWEEN / Gender & sexuality</span>
+        <span>Self-description without diagnosis.</span>
       </footer>
     </main>
   );

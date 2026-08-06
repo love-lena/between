@@ -47,6 +47,8 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 .question { margin: 0; padding: 46px 4.5vw 42px; border: 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1.8fr; gap: 7vw; transition: background .2s ease; }
 .question.answered { background: rgba(255,255,255,.18); }
 .question legend { float: left; width: 100%; display: grid; grid-template-columns: 38px 1fr; gap: 14px; font-family: Georgia, 'Times New Roman', serif; font-size: 25px; line-height: 1.18; }
+.question-title { display: block; }
+.question-prompt { display: block; margin-top: 9px; max-width: 430px; color: var(--muted); font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.4; }
 .question-number { padding-top: 6px; font-family: Arial, sans-serif; font-size: 9px; font-weight: 700; letter-spacing: .15em; color: var(--muted); }
 .scale-wrap { min-width: 0; }
 .scale-labels, .mobile-anchors { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 11px; color: var(--muted); font-size: 10px; line-height: 1.2; letter-spacing: .08em; text-transform: uppercase; }
