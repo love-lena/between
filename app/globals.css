@@ -85,6 +85,32 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 .result-actions { max-width: 980px; margin: 0 auto 80px; padding: 0 4.5vw; display: flex; justify-content: space-between; align-items: center; }
 .result-actions p { color: var(--muted); font-size: 11px; }
 .text-button { border: 0; border-bottom: 1px solid var(--ink); background: transparent; padding: 5px 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.comparison-section { border-top: 1px solid var(--line); display: grid; grid-template-columns: .85fr 1.15fr; min-height: 650px; }
+.comparison-copy { padding: 76px 4.5vw; border-right: 1px solid var(--line); }
+.comparison-copy h2 { margin: 40px 0 18px; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(44px, 4.5vw, 66px); line-height: .98; letter-spacing: -.035em; font-weight: 400; }
+.comparison-copy > p:not(.eyebrow) { max-width: 440px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.comparison-code { max-width: 440px; margin-top: 34px; border: 1px solid var(--line); background: var(--white); display: grid; grid-template-columns: 1fr auto; }
+.comparison-code > span { grid-column: 1 / -1; padding: 12px 14px 0; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.comparison-code code { padding: 14px; font-size: 17px; letter-spacing: .12em; }
+.comparison-code button, .compare-input button { border: 0; border-left: 1px solid var(--line); background: transparent; padding: 0 16px; font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.comparison-code button:hover, .compare-input button:hover { background: var(--soft); }
+.comparison-copy > p.privacy-note, .comparison-copy > p.method-note { font-size: 10px; }
+.compare-input { max-width: 440px; margin-top: 30px; }
+.compare-input > label { display: block; margin-bottom: 9px; font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.compare-input > div { display: grid; grid-template-columns: 1fr auto; min-height: 48px; border: 1px solid #8b8c86; background: var(--white); }
+.compare-input input { min-width: 0; border: 0; background: transparent; padding: 0 14px; font-family: 'Courier New', monospace; font-size: 14px; letter-spacing: .1em; outline: none; text-transform: uppercase; }
+.compare-input > div:focus-within { outline: 3px solid #8a5a2f; outline-offset: 2px; }
+.comparison-error { display: block; min-height: 16px; margin-top: 8px; color: #81422f; font-size: 10px; }
+.similarity-result { margin-top: 24px; display: flex; align-items: baseline; gap: 12px; }
+.similarity-result strong { font-family: Georgia, 'Times New Roman', serif; font-size: 48px; font-weight: 400; }
+.similarity-result span { color: var(--muted); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+.comparison-legend { margin-top: 24px; display: flex; gap: 22px; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.comparison-legend span { display: flex; align-items: center; gap: 7px; }
+.comparison-legend i { width: 18px; height: 2px; display: inline-block; }
+.self-key { background: var(--accent); }
+.other-key { background: #9a633b; }
+.comparison-chart { min-width: 0; padding: 36px; display: grid; place-items: center; background: var(--soft); }
+.comparison-chart canvas { display: block; width: min(100%, 620px); height: auto; }
 .share-section { border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; min-height: 540px; }
 .share-copy { padding: 76px 8vw 70px 4.5vw; border-right: 1px solid var(--line); }
 .share-copy h2 { margin: 42px 0 20px; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(42px, 4.5vw, 66px); line-height: .98; letter-spacing: -.035em; font-weight: 400; }
@@ -117,6 +143,10 @@ footer { min-height: 115px; padding: 0 4.5vw; border-top: 1px solid var(--line);
   .profile-card { margin-top: 48px; padding-left: 30px; padding-right: 30px; }
   .result-actions { margin-bottom: 56px; padding: 0 20px; align-items: flex-start; gap: 24px; }
   .result-actions p { max-width: 170px; margin: 0; text-align: right; }
+  .comparison-section { grid-template-columns: 1fr; }
+  .comparison-copy { padding: 60px 20px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .comparison-chart { padding: 18px 4px; }
+  .comparison-code, .compare-input { max-width: none; }
   .share-section { grid-template-columns: 1fr; }
   .share-copy { padding: 60px 20px; border-right: 0; border-bottom: 1px solid var(--line); }
   .copy-status { display: block; margin: 12px 0 0; min-height: 14px; }

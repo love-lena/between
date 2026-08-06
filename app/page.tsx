@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ProfileComparison } from "./ProfileComparison";
 
 type Question = {
   id: string;
@@ -93,6 +94,8 @@ const QUESTIONS: Question[] = [
     shortRight: "Exploratory",
   },
 ];
+
+const DIMENSION_LABELS = QUESTIONS.map((question) => question.title);
 
 const VALUE_STRENGTHS = [
   "Strongly",
@@ -267,6 +270,11 @@ export default function Home() {
             <button className="text-button" type="button" onClick={() => setView("quiz")}>← Revise answers</button>
             <p>Answers stay in this browser tab only.</p>
           </div>
+
+          <ProfileComparison
+            labels={DIMENSION_LABELS}
+            values={QUESTIONS.map((question) => answers[question.id])}
+          />
 
           <div className="share-section">
             <div className="share-copy">

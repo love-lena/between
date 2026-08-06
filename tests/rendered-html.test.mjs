@@ -33,9 +33,10 @@ test("server-renders all seven gender and sexuality dimensions", async () => {
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/);
 });
 
-test("source includes the editable, copyable result flow", async () => {
-  const [page, layout] = await Promise.all([
+test("source includes the editable, copyable, and comparable result flow", async () => {
+  const [page, comparison, layout] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/ProfileComparison.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
   ]);
 
@@ -45,5 +46,10 @@ test("source includes the editable, copyable result flow", async () => {
   assert.match(page, /Five bands show direction without the exact response\./);
   assert.match(page, /SHARE THE SHAPE, NOT THE DETAIL/);
   assert.match(page, /role="status" aria-live="polite"/);
+  assert.match(page, /<ProfileComparison/);
+  assert.match(comparison, /CODE_PATTERN = \/\^B7-/);
+  assert.match(comparison, /CanvasRenderingContext2D/);
+  assert.match(comparison, /geometric similarity/);
+  assert.match(comparison, /not a compatibility score/);
   assert.match(layout, /title: "Between — Gender and sexuality profile"/);
 });
