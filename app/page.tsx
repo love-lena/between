@@ -113,18 +113,18 @@ function choiceLabel(question: Question, index: number) {
 }
 
 function makeShareText(answers: Record<string, number>) {
-  const rows = QUESTIONS.map((question) => {
+  const rows = QUESTIONS.flatMap((question) => {
     const value = answers[question.id] ?? 4;
-    const filled = Math.max(1, Math.min(5, Math.round(((value - 1) / 6) * 4) + 1));
-    return `${question.title.padEnd(21, " ")} ${question.shortLeft} ${"◼️".repeat(filled)}${"◻️".repeat(5 - filled)} ${question.shortRight}`;
+    const position = Math.round(((value - 1) / 6) * 4);
+    const marker = Array.from({ length: 5 }, (_, index) => index === position ? "◆" : "◇").join(" ");
+    return [`${question.title}:`, `${question.shortLeft}  ${marker}  ${question.shortRight}`];
   });
 
   return [
     "BETWEEN / Gender & sexuality profile",
     ...rows,
     "",
-    "Each row runs from its left label to its right label.",
-    "Five bands show direction without the exact response.",
+    "◆ approximate position · five bands hide the exact response",
   ].join("\n");
 }
 
