@@ -74,7 +74,7 @@ export function ProfileComparison({ labels, values, initialCode = "" }: ProfileC
 
     context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     context.lineJoin = "round";
-    context.font = "600 11px Arial";
+    context.font = '700 11px "Trebuchet MS", Arial';
     context.textAlign = "center";
     context.textBaseline = "middle";
 
@@ -87,7 +87,7 @@ export function ProfileComparison({ labels, values, initialCode = "" }: ProfileC
         else context.lineTo(position.x, position.y);
       }
       context.closePath();
-      context.strokeStyle = ring === 4 ? "#a8a69f" : "#d1cec5";
+      context.strokeStyle = ring === 4 ? "#665d78" : "#a899de";
       context.lineWidth = 1;
       context.stroke();
     }
@@ -98,18 +98,18 @@ export function ProfileComparison({ labels, values, initialCode = "" }: ProfileC
       context.beginPath();
       context.moveTo(CENTER, CENTER);
       context.lineTo(axisEnd.x, axisEnd.y);
-      context.strokeStyle = "#d1cec5";
+      context.strokeStyle = "#a899de";
       context.lineWidth = 1;
       context.stroke();
-      context.fillStyle = "#4f514d";
+      context.fillStyle = "#28213d";
       context.textAlign = labelPosition.x > CENTER + 20 ? "right" : labelPosition.x < CENTER - 20 ? "left" : "center";
       context.fillText(label.toUpperCase(), labelPosition.x, labelPosition.y);
     });
 
     if (comparison) {
-      drawPolygon(context, comparison, "#9a633b", "rgba(154, 99, 59, .12)");
+      drawPolygon(context, comparison, "#5b4dff", "rgba(91, 77, 255, .14)");
     }
-    drawPolygon(context, values, "#243b34", "rgba(36, 59, 52, .16)");
+    drawPolygon(context, values, "#ff5d73", "rgba(255, 93, 115, .2)");
   }, [comparison, labels, values]);
 
   const compare = () => {
