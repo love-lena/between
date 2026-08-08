@@ -107,19 +107,11 @@ const QUESTIONS: Question[] = [
     shortLeft: "Familiar",
     shortRight: "Exploratory",
     leftEmoji: "🏠",
-    rightEmoji: "🧭",
+    rightEmoji: "😈",
   },
 ];
 
 const DIMENSION_LABELS = QUESTIONS.map((question) => question.title);
-
-type ShareFormat = "diamonds" | "anchors" | "blocks";
-
-const SHARE_FORMATS: { id: ShareFormat; label: string }[] = [
-  { id: "diamonds", label: "Diamonds" },
-  { id: "anchors", label: "Emoji anchors" },
-  { id: "blocks", label: "Blocks" },
-];
 
 const VALUE_STRENGTHS = [
   "Strongly",
@@ -136,24 +128,18 @@ function choiceLabel(question: Question, index: number) {
   return `${VALUE_STRENGTHS[index]} ${index < 3 ? question.left : question.right}`;
 }
 
-function makeShareText(answers: Record<string, number>, shareLink: string, format: ShareFormat) {
-  const filled = format === "blocks" ? "■" : "◆";
-  const empty = format === "blocks" ? "□" : "◇";
+function makeShareText(answers: Record<string, number>, shareLink: string) {
   const rows = QUESTIONS.map((question) => {
     const value = answers[question.id] ?? 4;
     const position = Math.round(((value - 1) / 6) * 4);
-    const marker = Array.from({ length: 5 }, (_, index) => index === position ? filled : empty).join("");
-    if (format === "anchors") {
-      return `${question.leftEmoji}  ${marker}  ${question.rightEmoji}  ${question.title}`;
-    }
-    return `${marker}  ${question.title}`;
+    const marker = Array.from({ length: 5 }, (_, index) => index === position ? "◆" : "◇").join("");
+    return `${question.leftEmoji}  ${marker}  ${question.rightEmoji}  ${question.title}`;
   });
 
   return [
+    ...(shareLink ? [`Compare profiles: ${shareLink}`, ""] : []),
     "BETWEEN · PROFILE",
     ...rows,
-    "",
-    ...(shareLink ? [`Compare profiles: ${shareLink}`] : []),
   ].join("\n");
 }
 
@@ -163,12 +149,11 @@ export default function Home() {
   const [copied, setCopied] = useState(false);
   const [shareBaseUrl, setShareBaseUrl] = useState("");
   const [sharedProfileCode, setSharedProfileCode] = useState("");
-  const [shareFormat, setShareFormat] = useState<ShareFormat>("diamonds");
   const answeredCount = Object.keys(answers).length;
   const complete = answeredCount === QUESTIONS.length;
   const profileCode = complete ? `B7-${QUESTIONS.map((question) => answers[question.id]).join("")}` : "";
   const shareLink = shareBaseUrl && profileCode ? `${shareBaseUrl}#profile=${profileCode}` : "";
-  const shareText = makeShareText(answers, shareLink, shareFormat);
+  const shareText = makeShareText(answers, shareLink);
 
   useEffect(() => {
     setShareBaseUrl(`${window.location.origin}${window.location.pathname}`);
@@ -321,27 +306,7 @@ export default function Home() {
           <div className="share-section">
             <div className="share-copy">
               <h2>Copy & share</h2>
-              <p>Choose a format. Every row names its dimension, so there is no numbered key to decode.</p>
-              <fieldset className="share-options">
-                <legend>Format</legend>
-                <div>
-                  {SHARE_FORMATS.map((option) => (
-                    <label key={option.id}>
-                      <input
-                        type="radio"
-                        name="share-format"
-                        value={option.id}
-                        checked={shareFormat === option.id}
-                        onChange={() => {
-                          setShareFormat(option.id);
-                          setCopied(false);
-                        }}
-                      />
-                      <span>{option.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <p>The link opens the exact profile. Emoji anchors make the five-band summary readable without a key.</p>
               <button className="primary copy-button" type="button" onClick={copyResults}>
                 {copied ? "Copied" : "Copy results"} <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
               </button>
