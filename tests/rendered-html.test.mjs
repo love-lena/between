@@ -45,6 +45,13 @@ test("source includes the editable, copyable, and comparable result flow", async
   assert.match(page, /Revise answers/);
   assert.match(page, /type ShareFormat = "diamonds" \| "anchors" \| "blocks"/);
   assert.match(page, /name="share-format"/);
+  assert.match(page, /Emoji anchors/);
+  assert.match(page, /\$\{question\.leftEmoji\}  \$\{marker\}  \$\{question\.rightEmoji\}/);
+  assert.match(page, /👨/);
+  assert.match(page, /👩/);
+  assert.match(page, /💤/);
+  assert.match(page, /1️⃣/);
+  assert.match(page, /🏠/);
   assert.match(page, /BETWEEN · PROFILE/);
   assert.doesNotMatch(page, /SHARE_NUMBERS|① identity|② expression/);
   assert.match(page, /Compare profiles:/);

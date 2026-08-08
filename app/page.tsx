@@ -13,6 +13,8 @@ type Question = {
   right: string;
   shortLeft: string;
   shortRight: string;
+  leftEmoji: string;
+  rightEmoji: string;
 };
 
 const QUESTIONS: Question[] = [
@@ -26,6 +28,8 @@ const QUESTIONS: Question[] = [
     right: "Feminine-aligned",
     shortLeft: "Masculine",
     shortRight: "Feminine",
+    leftEmoji: "👨",
+    rightEmoji: "👩",
   },
   {
     id: "gender-expression",
@@ -37,6 +41,8 @@ const QUESTIONS: Question[] = [
     right: "Feminine",
     shortLeft: "Masculine",
     shortRight: "Feminine",
+    leftEmoji: "👨",
+    rightEmoji: "👩",
   },
   {
     id: "sexual-orientation",
@@ -48,6 +54,8 @@ const QUESTIONS: Question[] = [
     right: "Toward women",
     shortLeft: "Men",
     shortRight: "Women",
+    leftEmoji: "👨",
+    rightEmoji: "👩",
   },
   {
     id: "sexual-drive",
@@ -59,6 +67,8 @@ const QUESTIONS: Question[] = [
     right: "Frequent / strong",
     shortLeft: "Low",
     shortRight: "High",
+    leftEmoji: "💤",
+    rightEmoji: "🔥",
   },
   {
     id: "romantic-desire",
@@ -70,6 +80,8 @@ const QUESTIONS: Question[] = [
     right: "Frequent / strong",
     shortLeft: "Low",
     shortRight: "High",
+    leftEmoji: "🤍",
+    rightEmoji: "❤️",
   },
   {
     id: "relationship-attitude",
@@ -81,6 +93,8 @@ const QUESTIONS: Question[] = [
     right: "Open / polyamorous",
     shortLeft: "Exclusive",
     shortRight: "Open",
+    leftEmoji: "1️⃣",
+    rightEmoji: "♾️",
   },
   {
     id: "sexual-exploration",
@@ -92,6 +106,8 @@ const QUESTIONS: Question[] = [
     right: "Novel / varied",
     shortLeft: "Familiar",
     shortRight: "Exploratory",
+    leftEmoji: "🏠",
+    rightEmoji: "🧭",
   },
 ];
 
@@ -101,7 +117,7 @@ type ShareFormat = "diamonds" | "anchors" | "blocks";
 
 const SHARE_FORMATS: { id: ShareFormat; label: string }[] = [
   { id: "diamonds", label: "Diamonds" },
-  { id: "anchors", label: "Anchors" },
+  { id: "anchors", label: "Emoji anchors" },
   { id: "blocks", label: "Blocks" },
 ];
 
@@ -127,8 +143,10 @@ function makeShareText(answers: Record<string, number>, shareLink: string, forma
     const value = answers[question.id] ?? 4;
     const position = Math.round(((value - 1) / 6) * 4);
     const marker = Array.from({ length: 5 }, (_, index) => index === position ? filled : empty).join("");
-    const anchors = format === "anchors" ? ` · ${question.shortLeft}↔${question.shortRight}` : "";
-    return `${marker}  ${question.title}${anchors}`;
+    if (format === "anchors") {
+      return `${question.leftEmoji}  ${marker}  ${question.rightEmoji}  ${question.title}`;
+    }
+    return `${marker}  ${question.title}`;
   });
 
   return [
