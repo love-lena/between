@@ -54,11 +54,12 @@ function similarity(first: number[], second: number[]) {
 type ProfileComparisonProps = {
   labels: string[];
   values: number[];
+  initialCode?: string;
 };
 
-export function ProfileComparison({ labels, values }: ProfileComparisonProps) {
+export function ProfileComparison({ labels, values, initialCode = "" }: ProfileComparisonProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [comparisonInput, setComparisonInput] = useState("");
+  const [comparisonInput, setComparisonInput] = useState(initialCode);
   const [comparison, setComparison] = useState<number[] | null>(null);
   const [error, setError] = useState("");
   const [codeCopied, setCodeCopied] = useState(false);

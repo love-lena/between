@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ProfileComparison } from "./ProfileComparison";
 
 type Question = {
@@ -113,7 +113,7 @@ function choiceLabel(question: Question, index: number) {
   return `${VALUE_STRENGTHS[index]} ${index < 3 ? question.left : question.right}`;
 }
 
-function makeShareText(answers: Record<string, number>) {
+function makeShareText(answers: Record<string, number>, shareLink: string) {
   const rows = QUESTIONS.map((question, questionIndex) => {
     const value = answers[question.id] ?? 4;
     const position = Math.round(((value - 1) / 6) * 4);
@@ -127,7 +127,8 @@ function makeShareText(answers: Record<string, number>) {
     "",
     "① identity · ② expression · ③ orientation · ④ drive",
     "⑤ romance · ⑥ relationships · ⑦ exploration",
-    "◆ approximate · exact hidden",
+    "◆ five-band summary · link opens exact profile",
+    ...(shareLink ? [`Compare profiles: ${shareLink}`] : []),
   ].join("\n");
 }
 
@@ -135,9 +136,19 @@ export default function Home() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [view, setView] = useState<"quiz" | "results">("quiz");
   const [copied, setCopied] = useState(false);
+  const [shareBaseUrl, setShareBaseUrl] = useState("");
+  const [sharedProfileCode, setSharedProfileCode] = useState("");
   const answeredCount = Object.keys(answers).length;
   const complete = answeredCount === QUESTIONS.length;
-  const shareText = makeShareText(answers);
+  const profileCode = complete ? `B7-${QUESTIONS.map((question) => answers[question.id]).join("")}` : "";
+  const shareLink = shareBaseUrl && profileCode ? `${shareBaseUrl}#profile=${profileCode}` : "";
+  const shareText = makeShareText(answers, shareLink);
+
+  useEffect(() => {
+    setShareBaseUrl(`${window.location.origin}${window.location.pathname}`);
+    const match = window.location.hash.match(/^#profile=(B7-[1-7]{7})$/i);
+    if (match) setSharedProfileCode(match[1].toUpperCase());
+  }, []);
 
   const updateAnswer = (id: string, value: number) => {
     setAnswers((current) => ({ ...current, [id]: value }));
@@ -177,6 +188,9 @@ export default function Home() {
                 Identity, attraction, desire, and behavior can differ. Each dimension stands on its own.
               </p>
             </div>
+            {sharedProfileCode ? (
+              <p className="shared-profile-note"><strong>Shared profile ready.</strong> Answer the seven dimensions to compare shapes.</p>
+            ) : null}
           </section>
 
           <form
@@ -277,13 +291,14 @@ export default function Home() {
           <ProfileComparison
             labels={DIMENSION_LABELS}
             values={QUESTIONS.map((question) => answers[question.id])}
+            initialCode={sharedProfileCode}
           />
 
           <div className="share-section">
             <div className="share-copy">
-              <p className="eyebrow">SHARE THE SHAPE, NOT THE DETAIL</p>
+              <p className="eyebrow">SHARE THE SUMMARY AND THE SHAPE</p>
               <h2>Made to copy.<br />Readable anywhere.</h2>
-              <p>The five-band summary keeps the profile readable without publishing every exact response.</p>
+              <p>The five-band summary scans quickly. The link carries the exact seven-point profile so someone else can compare.</p>
               <button className="primary copy-button" type="button" onClick={copyResults}>
                 {copied ? "Copied" : "Copy results"} <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
               </button>

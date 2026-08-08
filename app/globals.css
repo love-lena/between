@@ -48,6 +48,8 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 .intro-copy, .results-heading > p:last-child { max-width: 520px; margin-top: 24px; font-size: 13px; line-height: 1.5; }
 .intro-copy p { margin: 0 0 10px; }
 .intro-copy .quiet { color: var(--muted); font-size: 11px; }
+.shared-profile-note { margin: 18px 0 0; padding: 11px 12px; border: 1px solid var(--line); background: var(--white); color: var(--muted); font-size: 10px; line-height: 1.4; }
+.shared-profile-note strong { color: var(--ink); }
 
 .quiz { border-top: 1px solid var(--line); }
 .question { margin: 0; padding: 23px 28px 22px; border: 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 190px 1fr; gap: 24px; align-items: center; transition: background .2s ease; }
