@@ -96,7 +96,14 @@ const QUESTIONS: Question[] = [
 ];
 
 const DIMENSION_LABELS = QUESTIONS.map((question) => question.title);
-const SHARE_NUMBERS = ["①", "②", "③", "④", "⑤", "⑥", "⑦"];
+
+type ShareFormat = "diamonds" | "anchors" | "blocks";
+
+const SHARE_FORMATS: { id: ShareFormat; label: string }[] = [
+  { id: "diamonds", label: "Diamonds" },
+  { id: "anchors", label: "Anchors" },
+  { id: "blocks", label: "Blocks" },
+];
 
 const VALUE_STRENGTHS = [
   "Strongly",
@@ -113,21 +120,21 @@ function choiceLabel(question: Question, index: number) {
   return `${VALUE_STRENGTHS[index]} ${index < 3 ? question.left : question.right}`;
 }
 
-function makeShareText(answers: Record<string, number>, shareLink: string) {
-  const rows = QUESTIONS.map((question, questionIndex) => {
+function makeShareText(answers: Record<string, number>, shareLink: string, format: ShareFormat) {
+  const filled = format === "blocks" ? "■" : "◆";
+  const empty = format === "blocks" ? "□" : "◇";
+  const rows = QUESTIONS.map((question) => {
     const value = answers[question.id] ?? 4;
     const position = Math.round(((value - 1) / 6) * 4);
-    const marker = Array.from({ length: 5 }, (_, index) => index === position ? "◆" : "◇").join("");
-    return `${SHARE_NUMBERS[questionIndex]} ${marker}  ${question.shortLeft}→${question.shortRight}`;
+    const marker = Array.from({ length: 5 }, (_, index) => index === position ? filled : empty).join("");
+    const anchors = format === "anchors" ? ` · ${question.shortLeft}↔${question.shortRight}` : "";
+    return `${marker}  ${question.title}${anchors}`;
   });
 
   return [
-    "BETWEEN · GENDER & SEXUALITY",
+    "BETWEEN · PROFILE",
     ...rows,
     "",
-    "① identity · ② expression · ③ orientation · ④ drive",
-    "⑤ romance · ⑥ relationships · ⑦ exploration",
-    "◆ five-band summary · link opens exact profile",
     ...(shareLink ? [`Compare profiles: ${shareLink}`] : []),
   ].join("\n");
 }
@@ -138,11 +145,12 @@ export default function Home() {
   const [copied, setCopied] = useState(false);
   const [shareBaseUrl, setShareBaseUrl] = useState("");
   const [sharedProfileCode, setSharedProfileCode] = useState("");
+  const [shareFormat, setShareFormat] = useState<ShareFormat>("diamonds");
   const answeredCount = Object.keys(answers).length;
   const complete = answeredCount === QUESTIONS.length;
   const profileCode = complete ? `B7-${QUESTIONS.map((question) => answers[question.id]).join("")}` : "";
   const shareLink = shareBaseUrl && profileCode ? `${shareBaseUrl}#profile=${profileCode}` : "";
-  const shareText = makeShareText(answers, shareLink);
+  const shareText = makeShareText(answers, shareLink, shareFormat);
 
   useEffect(() => {
     setShareBaseUrl(`${window.location.origin}${window.location.pathname}`);
@@ -295,7 +303,27 @@ export default function Home() {
           <div className="share-section">
             <div className="share-copy">
               <h2>Copy & share</h2>
-              <p>The five-band summary scans quickly. The link carries the exact seven-point profile so someone else can compare.</p>
+              <p>Choose a format. Every row names its dimension, so there is no numbered key to decode.</p>
+              <fieldset className="share-options">
+                <legend>Format</legend>
+                <div>
+                  {SHARE_FORMATS.map((option) => (
+                    <label key={option.id}>
+                      <input
+                        type="radio"
+                        name="share-format"
+                        value={option.id}
+                        checked={shareFormat === option.id}
+                        onChange={() => {
+                          setShareFormat(option.id);
+                          setCopied(false);
+                        }}
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <button className="primary copy-button" type="button" onClick={copyResults}>
                 {copied ? "Copied" : "Copy results"} <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
               </button>

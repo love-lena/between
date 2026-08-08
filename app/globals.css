@@ -122,6 +122,15 @@ h1, .comparison-copy h2, .share-copy h2 { margin: 0 0 10px; font-family: Arial, 
 
 .share-section { border-top: 1px solid var(--line); }
 .share-copy { padding: 28px 28px 22px; }
+.share-options { margin: 18px 0 0; padding: 0; border: 0; }
+.share-options legend { margin-bottom: 7px; font-size: 8px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.share-options > div { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); }
+.share-options label { position: relative; cursor: pointer; }
+.share-options label + label { border-left: 1px solid var(--line); }
+.share-options input { position: absolute; opacity: 0; inset: 0; }
+.share-options span { min-height: 38px; display: grid; place-items: center; background: var(--white); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+.share-options input:checked + span { background: var(--accent); color: var(--white); }
+.share-options input:focus-visible + span { outline: 3px solid #8a5a2f; outline-offset: 3px; position: relative; z-index: 1; }
 .copy-button { margin-top: 16px; }
 .copy-status { margin-left: 12px; color: var(--muted); font-size: 9px; }
 .preview-wrap { padding: 24px 28px 34px; background: var(--soft); }

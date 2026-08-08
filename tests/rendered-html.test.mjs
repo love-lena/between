@@ -43,12 +43,14 @@ test("source includes the editable, copyable, and comparable result flow", async
   assert.match(page, /navigator\.clipboard\.writeText\(shareText\)/);
   assert.match(page, /LIVE COPY PREVIEW/);
   assert.match(page, /Revise answers/);
-  assert.match(page, /◆ five-band summary · link opens exact profile/);
+  assert.match(page, /type ShareFormat = "diamonds" \| "anchors" \| "blocks"/);
+  assert.match(page, /name="share-format"/);
+  assert.match(page, /BETWEEN · PROFILE/);
+  assert.doesNotMatch(page, /SHARE_NUMBERS|① identity|② expression/);
   assert.match(page, /Compare profiles:/);
   assert.match(page, /#profile=\$\{profileCode\}/);
   assert.match(page, /Shared profile ready/);
-  assert.match(page, /① identity · ② expression/);
-  assert.match(page, /index === position \? "◆" : "◇"/);
+  assert.match(page, /index === position \? filled : empty/);
   assert.match(page, /Copy & share/);
   assert.doesNotMatch(page, /Seven dimensions\.<br \/>No single label/);
   assert.doesNotMatch(page, /One profile\.<br \/>Seven dimensions/);
