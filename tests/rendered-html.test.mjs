@@ -49,11 +49,15 @@ test("source includes the editable, copyable, and comparable result flow", async
   assert.match(page, /Shared profile ready/);
   assert.match(page, /① identity · ② expression/);
   assert.match(page, /index === position \? "◆" : "◇"/);
-  assert.match(page, /SHARE THE SUMMARY AND THE SHAPE/);
+  assert.match(page, /Copy & share/);
+  assert.doesNotMatch(page, /Seven dimensions\.<br \/>No single label/);
+  assert.doesNotMatch(page, /One profile\.<br \/>Seven dimensions/);
+  assert.doesNotMatch(page, /Made to copy/);
   assert.match(page, /role="status" aria-live="polite"/);
   assert.match(page, /<ProfileComparison/);
   assert.match(comparison, /CODE_PATTERN = \/\^B7-/);
   assert.match(comparison, /CanvasRenderingContext2D/);
+  assert.match(comparison, /Profile comparison/);
   assert.match(comparison, /geometric similarity/);
   assert.match(comparison, /not a compatibility score/);
   assert.match(comparison, /useState\(initialCode\)/);

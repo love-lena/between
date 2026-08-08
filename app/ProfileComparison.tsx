@@ -130,8 +130,7 @@ export function ProfileComparison({ labels, values, initialCode = "" }: ProfileC
   return (
     <section className="comparison-section" aria-labelledby="comparison-title">
       <div className="comparison-copy">
-        <p className="eyebrow">SEVEN-DIMENSION COMPARISON</p>
-        <h2 id="comparison-title">Compare the shape.</h2>
+        <h2 id="comparison-title">Profile comparison</h2>
         <p>
           Each answer becomes one coordinate. Paste another profile code to overlay both shapes
           and estimate their geometric similarity.

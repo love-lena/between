@@ -177,8 +177,7 @@ export default function Home() {
       {view === "quiz" ? (
         <>
           <section className="intro" id="top">
-            <p className="eyebrow">GENDER, ATTRACTION & RELATIONSHIPS</p>
-            <h1>Seven dimensions.<br />No single label.</h1>
+            <h1>Gender, attraction & relationships</h1>
             <div className="intro-copy">
               <p>
                 Choose the position closest to current experience. Seven clear options preserve
@@ -261,8 +260,7 @@ export default function Home() {
       ) : (
         <section className="results" id="top">
           <div className="results-heading">
-            <p className="eyebrow">GENDER & SEXUALITY PROFILE</p>
-            <h1>One profile.<br />Seven dimensions.</h1>
+            <h1>Gender & sexuality profile</h1>
             <p>Each marker reflects a current self-description. No position is a diagnosis, score, or ideal.</p>
           </div>
 
@@ -296,8 +294,7 @@ export default function Home() {
 
           <div className="share-section">
             <div className="share-copy">
-              <p className="eyebrow">SHARE THE SUMMARY AND THE SHAPE</p>
-              <h2>Made to copy.<br />Readable anywhere.</h2>
+              <h2>Copy & share</h2>
               <p>The five-band summary scans quickly. The link carries the exact seven-point profile so someone else can compare.</p>
               <button className="primary copy-button" type="button" onClick={copyResults}>
                 {copied ? "Copied" : "Copy results"} <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
