@@ -62,14 +62,15 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 .scale-labels, .mobile-anchors { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 7px; color: var(--muted); font-size: 8px; line-height: 1.15; letter-spacing: .04em; text-transform: uppercase; }
 .scale-labels span:nth-child(2), .mobile-anchors span:nth-child(2) { text-align: center; }
 .scale-labels span:last-child, .mobile-anchors span:last-child { text-align: right; }
-.scale { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid #8b8c86; background: var(--white); }
-.choice { position: relative; min-width: 0; min-height: 38px; border-right: 1px solid var(--line); cursor: pointer; }
-.choice:last-child { border-right: 0; }
+.scale { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); }
+.scale::before { content: ""; position: absolute; top: 50%; right: 7.14%; left: 7.14%; height: 2px; background: #8e8f89; transform: translateY(-50%); }
+.choice { position: relative; min-width: 0; min-height: 38px; cursor: pointer; }
 .choice input { position: absolute; opacity: 0; inset: 0; }
-.choice span { position: absolute; inset: 0; display: grid; place-items: center; color: transparent; transition: background .16s ease, color .16s ease; font-size: 10px; font-weight: 700; }
-.choice:hover span { background: var(--soft); color: var(--muted); }
-.choice input:checked + span { background: var(--accent); color: var(--white); }
-.choice input:focus-visible + span { outline: 3px solid #8a5a2f; outline-offset: -4px; }
+.choice span { position: absolute; top: 50%; left: 50%; width: 2px; height: 9px; border-radius: 1px; background: var(--line); color: transparent; transform: translate(-50%, -50%); transition: width .16s ease, height .16s ease, background .16s ease, border-color .16s ease; }
+.choice:hover span { width: 13px; height: 13px; border: 1px solid var(--muted); border-radius: 50%; background: var(--paper); }
+.choice input:checked + span { width: 20px; height: 20px; border: 2px solid var(--accent); border-radius: 50%; background: var(--paper); }
+.choice input:checked + span::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--accent); }
+.choice input:focus-visible + span { width: 20px; height: 20px; border: 2px solid var(--accent); border-radius: 50%; background: var(--paper); outline: 3px solid #8a5a2f; outline-offset: 3px; }
 .mobile-anchors { display: none; margin: 7px 0 0; }
 .submit-row { padding: 24px 28px 36px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .progress-label { margin: 0 0 7px; color: var(--muted); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
