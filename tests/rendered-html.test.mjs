@@ -26,8 +26,8 @@ test("server-renders all seven gender and sexuality dimensions", async () => {
   assert.match(html, /Gender identity/);
   assert.match(html, /Sexual orientation/);
   assert.match(html, /Relationship attitude/);
-  assert.match(html, /Vanilla/);
-  assert.match(html, /Kinky/);
+  assert.match(html, /Vanilla \/ familiar/);
+  assert.match(html, /Kinky \/ exploratory/);
   assert.match(html, /aria-label="Strongly Masculine-aligned"/);
   assert.match(html, /aria-label="Neither \/ mixed"/);
   assert.match(html, /aria-label="Strongly Feminine-aligned"/);
