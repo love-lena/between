@@ -1,122 +1,154 @@
-import { and, eq, gt, lte, sql } from "drizzle-orm";
-import { getDb } from "../../../../db";
-import { groupProfiles } from "../../../../db/schema";
-
-const ROOM_PATTERN = /^[A-Za-z0-9_-]{16}$/;
-const ID_PATTERN = /^[A-Za-z0-9_-]{14}$/;
-const VALUE_PATTERN = /^[A-Za-z0-9_-]+$/;
-const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
-const MAX_PROFILES = 24;
+import { getD1 } from "../../../../db";
+import {
+  authorizeRoom,
+  cleanupExpired,
+  enforceRateLimit,
+  isOwner,
+  json,
+  jsonError,
+  MAX_PROFILES,
+  PROFILE_ID_PATTERN,
+  readJson,
+  ROOM_PATTERN,
+  TOKEN_PATTERN,
+  tokenHash,
+  VALUE_PATTERN,
+} from "../security";
 
 type Context = { params: Promise<{ roomId: string }> };
 
 type ProfilePayload = {
   profileId?: string;
-  secret?: string;
   ciphertext?: string;
   iv?: string;
+  deleteRoom?: boolean;
 };
 
-function validPayload(payload: ProfilePayload): payload is Required<ProfilePayload> {
-  return typeof payload.profileId === "string" && ID_PATTERN.test(payload.profileId) &&
-    typeof payload.secret === "string" && VALUE_PATTERN.test(payload.secret) && payload.secret.length >= 20 && payload.secret.length <= 64 &&
+type StoredProfile = {
+  profileId: string;
+  ciphertext: string;
+  iv: string;
+};
+
+function validProfile(payload: ProfilePayload): payload is Required<Pick<ProfilePayload, "profileId" | "ciphertext" | "iv">> {
+  return typeof payload.profileId === "string" && PROFILE_ID_PATTERN.test(payload.profileId) &&
     typeof payload.ciphertext === "string" && VALUE_PATTERN.test(payload.ciphertext) && payload.ciphertext.length <= 1024 &&
-    typeof payload.iv === "string" && VALUE_PATTERN.test(payload.iv) && payload.iv.length <= 32;
+    typeof payload.iv === "string" && VALUE_PATTERN.test(payload.iv) && payload.iv.length === 16;
 }
 
-async function secretHash(secret: string) {
-  const bytes = new TextEncoder().encode(secret);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+async function prepare(request: Request, roomId: string) {
+  await cleanupExpired();
+  if (!ROOM_PATTERN.test(roomId)) return { response: jsonError("Invalid group link.", 400, "invalid_room") } as const;
+  return authorizeRoom(request, roomId);
 }
 
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
   const { roomId } = await params;
-  if (!ROOM_PATTERN.test(roomId)) return Response.json({ error: "Invalid group link." }, { status: 400 });
+  const access = await prepare(request, roomId);
+  if ("response" in access) return access.response;
 
-  const now = Date.now();
-  const db = getDb();
-  await db.delete(groupProfiles).where(and(eq(groupProfiles.roomId, roomId), lte(groupProfiles.expiresAt, now)));
-  const profiles = await db
-    .select({
-      profileId: groupProfiles.profileId,
-      ciphertext: groupProfiles.ciphertext,
-      iv: groupProfiles.iv,
-      expiresAt: groupProfiles.expiresAt,
-    })
-    .from(groupProfiles)
-    .where(and(eq(groupProfiles.roomId, roomId), gt(groupProfiles.expiresAt, now)))
-    .orderBy(groupProfiles.createdAt);
+  const profiles = await getD1().prepare(
+    `SELECT profile_id AS profileId, ciphertext, iv
+     FROM group_profiles WHERE room_id = ?1 ORDER BY created_at`,
+  ).bind(roomId).all<StoredProfile>();
 
-  return Response.json({ profiles });
+  return json({ profiles: profiles.results, expiresAt: access.room.expiresAt });
 }
 
 export async function POST(request: Request, { params }: Context) {
   const { roomId } = await params;
-  const payload = await request.json() as ProfilePayload;
-  if (!ROOM_PATTERN.test(roomId) || !validPayload(payload)) {
-    return Response.json({ error: "Invalid profile data." }, { status: 400 });
+  const access = await prepare(request, roomId);
+  if ("response" in access) return access.response;
+  const parsed = await readJson<ProfilePayload>(request);
+  if ("response" in parsed) return parsed.response;
+
+  const secret = request.headers.get("x-profile-secret") ?? "";
+  if (!validProfile(parsed.data) || !TOKEN_PATTERN.test(secret)) {
+    return jsonError("Invalid profile data.", 400, "invalid_profile");
   }
 
-  const db = getDb();
-  const [{ count }] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(groupProfiles)
-    .where(and(eq(groupProfiles.roomId, roomId), gt(groupProfiles.expiresAt, Date.now())));
-  if (count >= MAX_PROFILES) return Response.json({ error: "This group is full." }, { status: 409 });
+  const limited = await enforceRateLimit(request, "profile-mutation", 120);
+  if (limited) return limited;
 
-  const now = Date.now();
-  await db.insert(groupProfiles).values({
-    roomId,
-    profileId: payload.profileId,
-    secretHash: await secretHash(payload.secret),
-    ciphertext: payload.ciphertext,
-    iv: payload.iv,
-    createdAt: now,
-    expiresAt: now + THIRTY_DAYS,
-  });
+  const result = await getD1().prepare(
+    `INSERT OR IGNORE INTO group_profiles (room_id, profile_id, secret_hash, ciphertext, iv, created_at)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6
+     WHERE (SELECT count(*) FROM group_profiles WHERE room_id = ?1) < ?7`,
+  ).bind(roomId, parsed.data.profileId, await tokenHash(secret), parsed.data.ciphertext, parsed.data.iv, Date.now(), MAX_PROFILES).run();
 
-  return Response.json({ ok: true }, { status: 201 });
+  if (!result.meta.changes) {
+    const existing = await getD1().prepare(
+      "SELECT 1 AS found FROM group_profiles WHERE room_id = ?1 AND profile_id = ?2",
+    ).bind(roomId, parsed.data.profileId).first<{ found: number }>();
+    return existing
+      ? jsonError("That profile already exists.", 409, "profile_exists")
+      : jsonError("This group is full.", 409, "room_full");
+  }
+
+  return json({ ok: true }, { status: 201 });
 }
 
 export async function PUT(request: Request, { params }: Context) {
   const { roomId } = await params;
-  const payload = await request.json() as ProfilePayload;
-  if (!ROOM_PATTERN.test(roomId) || !validPayload(payload)) {
-    return Response.json({ error: "Invalid profile data." }, { status: 400 });
+  const access = await prepare(request, roomId);
+  if ("response" in access) return access.response;
+  const parsed = await readJson<ProfilePayload>(request);
+  if ("response" in parsed) return parsed.response;
+
+  const secret = request.headers.get("x-profile-secret") ?? "";
+  if (!validProfile(parsed.data) || !TOKEN_PATTERN.test(secret)) {
+    return jsonError("Invalid profile data.", 400, "invalid_profile");
   }
 
-  const updated = await getDb()
-    .update(groupProfiles)
-    .set({ ciphertext: payload.ciphertext, iv: payload.iv })
-    .where(and(
-      eq(groupProfiles.roomId, roomId),
-      eq(groupProfiles.profileId, payload.profileId),
-      eq(groupProfiles.secretHash, await secretHash(payload.secret)),
-      gt(groupProfiles.expiresAt, Date.now()),
-    ))
-    .returning({ profileId: groupProfiles.profileId });
+  const limited = await enforceRateLimit(request, "profile-mutation", 120);
+  if (limited) return limited;
+  const result = await getD1().prepare(
+    `UPDATE group_profiles SET ciphertext = ?1, iv = ?2
+     WHERE room_id = ?3 AND profile_id = ?4 AND secret_hash = ?5`,
+  ).bind(parsed.data.ciphertext, parsed.data.iv, roomId, parsed.data.profileId, await tokenHash(secret)).run();
 
-  if (!updated.length) return Response.json({ error: "This profile cannot be edited from this device." }, { status: 403 });
-  return Response.json({ ok: true });
+  if (!result.meta.changes) return jsonError("This profile cannot be edited from this device.", 403, "profile_denied");
+  return json({ ok: true });
 }
 
 export async function DELETE(request: Request, { params }: Context) {
   const { roomId } = await params;
-  const payload = await request.json() as ProfilePayload;
-  if (!ROOM_PATTERN.test(roomId) || !payload.profileId?.match(ID_PATTERN) || !payload.secret?.match(VALUE_PATTERN)) {
-    return Response.json({ error: "Invalid profile data." }, { status: 400 });
+  const access = await prepare(request, roomId);
+  if ("response" in access) return access.response;
+  const parsed = await readJson<ProfilePayload>(request);
+  if ("response" in parsed) return parsed.response;
+
+  const limited = await enforceRateLimit(request, "profile-mutation", 120);
+  if (limited) return limited;
+
+  if (parsed.data.deleteRoom === true) {
+    if (!await isOwner(request, access.room)) return jsonError("Only the group creator can delete this group.", 403, "owner_required");
+    const db = getD1();
+    await db.batch([
+      db.prepare("DELETE FROM group_profiles WHERE room_id = ?1").bind(roomId),
+      db.prepare("DELETE FROM rooms WHERE room_id = ?1").bind(roomId),
+    ]);
+    return json({ ok: true });
   }
 
-  const removed = await getDb()
-    .delete(groupProfiles)
-    .where(and(
-      eq(groupProfiles.roomId, roomId),
-      eq(groupProfiles.profileId, payload.profileId),
-      eq(groupProfiles.secretHash, await secretHash(payload.secret)),
-    ))
-    .returning({ profileId: groupProfiles.profileId });
+  const profileId = parsed.data.profileId;
+  if (!profileId || !PROFILE_ID_PATTERN.test(profileId)) return jsonError("Invalid profile data.", 400, "invalid_profile");
 
-  if (!removed.length) return Response.json({ error: "This profile cannot be removed from this device." }, { status: 403 });
-  return Response.json({ ok: true });
+  let changes: number;
+  if (await isOwner(request, access.room)) {
+    const result = await getD1().prepare(
+      "DELETE FROM group_profiles WHERE room_id = ?1 AND profile_id = ?2",
+    ).bind(roomId, profileId).run();
+    changes = result.meta.changes;
+  } else {
+    const secret = request.headers.get("x-profile-secret") ?? "";
+    if (!TOKEN_PATTERN.test(secret)) return jsonError("This profile cannot be removed from this device.", 403, "profile_denied");
+    const result = await getD1().prepare(
+      "DELETE FROM group_profiles WHERE room_id = ?1 AND profile_id = ?2 AND secret_hash = ?3",
+    ).bind(roomId, profileId, await tokenHash(secret)).run();
+    changes = result.meta.changes;
+  }
+
+  if (!changes) return jsonError("This profile cannot be removed from this device.", 403, "profile_denied");
+  return json({ ok: true });
 }

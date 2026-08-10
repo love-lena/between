@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { GroupComparison, type RoomReference } from "./GroupComparison";
 
 type Question = {
@@ -143,22 +143,30 @@ function makeShareText(answers: Record<string, number>, shareLink: string) {
   ].join("\n");
 }
 
+function subscribeToLocation(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  window.addEventListener("popstate", callback);
+  return () => {
+    window.removeEventListener("hashchange", callback);
+    window.removeEventListener("popstate", callback);
+  };
+}
+
+function locationSnapshot() {
+  return `${window.location.origin}${window.location.pathname}\n${window.location.hash}`;
+}
+
 export default function Home() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [view, setView] = useState<"quiz" | "results">("quiz");
   const [copied, setCopied] = useState(false);
-  const [shareBaseUrl, setShareBaseUrl] = useState("");
-  const [sharedRoom, setSharedRoom] = useState<RoomReference | null>(null);
   const [groupShareLink, setGroupShareLink] = useState("");
+  const [shareBaseUrl, hash] = useSyncExternalStore(subscribeToLocation, locationSnapshot, () => "\n").split("\n", 2);
+  const roomMatch = hash.match(/^#group=([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/);
+  const sharedRoom: RoomReference | null = roomMatch ? { roomId: roomMatch[1], key: roomMatch[2] } : null;
   const answeredCount = Object.keys(answers).length;
   const complete = answeredCount === QUESTIONS.length;
   const shareText = makeShareText(answers, groupShareLink);
-
-  useEffect(() => {
-    setShareBaseUrl(`${window.location.origin}${window.location.pathname}`);
-    const match = window.location.hash.match(/^#group=([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/);
-    if (match) setSharedRoom({ roomId: match[1], key: match[2] });
-  }, []);
 
   const updateGroupShareLink = useCallback((link: string) => {
     setGroupShareLink(link);

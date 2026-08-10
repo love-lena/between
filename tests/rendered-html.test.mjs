@@ -47,7 +47,7 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(page, /LIVE COPY PREVIEW/);
   assert.match(page, /Revise answers/);
   assert.doesNotMatch(page, /ShareFormat|SHARE_FORMATS|name="share-format"/);
-  assert.match(page, /\$\{question\.leftEmoji\}  \$\{marker\}  \$\{question\.rightEmoji\}/);
+  assert.match(page, /\$\{question\.leftEmoji\}[ ]{2}\$\{marker\}[ ]{2}\$\{question\.rightEmoji\}/);
   assert.match(page, /👨/);
   assert.match(page, /👩/);
   assert.match(page, /💤/);
@@ -68,13 +68,44 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.doesNotMatch(page, /Made to copy/);
   assert.match(page, /role="status" aria-live="polite"/);
   assert.match(page, /<GroupComparison/);
-  assert.match(comparison, /AES-GCM/);
+  assert.match(comparison, /group-profile-codec/);
   assert.match(comparison, /Start group/);
-  assert.match(comparison, /expires in 30 days/);
+  assert.match(comparison, /Unavailable after 30 days/);
+  assert.match(comparison, /encrypted records removed during routine cleanup/i);
+  assert.match(comparison, /X-Room-Owner/);
+  assert.match(comparison, /invalidProfileIds/);
   assert.match(comparison, /CanvasRenderingContext2D/);
   assert.match(comparison, /overlaid seven-dimensional profiles/);
-  assert.match(route, /MAX_PROFILES = 24/);
-  assert.match(route, /secretHash/);
-  assert.match(route, /THIRTY_DAYS/);
+  assert.match(route, /MAX_PROFILES/);
   assert.match(layout, /title: "Between — Gender and sexuality profile"/);
+});
+
+test("source contains the launch-blocker protections", async () => {
+  const [createRoute, roomRoute, security, codec, schema, worker, pkg] = await Promise.all([
+    readFile(new URL("../app/api/groups/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/groups/[roomId]/route.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/groups/security.ts", import.meta.url), "utf8"),
+    readFile(new URL("../app/group-profile-codec.ts", import.meta.url), "utf8"),
+    readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
+    readFile(new URL("../worker/index.ts", import.meta.url), "utf8"),
+    readFile(new URL("../package.json", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(createRoute, /POST\(request/);
+  assert.match(createRoute, /accessProof/);
+  assert.match(roomRoute, /x-profile-secret/);
+  assert.match(roomRoute, /MAX_PROFILES/);
+  assert.match(security, /MAX_BODY_BYTES = 4096/);
+  assert.match(createRoute, /"create-room", 5/);
+  assert.match(roomRoute, /"profile-mutation", 120/);
+  assert.match(security, /cf-connecting-ip/);
+  assert.doesNotMatch(security, /INSERT[^\n]+(?:ip|requester)/i);
+  assert.match(codec, /additionalData/);
+  assert.match(codec, /Promise\.allSettled/);
+  assert.match(schema, /rate_limit_buckets/);
+  assert.match(schema, /references\(\(\) => rooms\.roomId/);
+  assert.match(worker, /Content-Security-Policy/);
+  assert.match(worker, /X-Frame-Options/);
+  assert.match(pkg, /"react-server-dom-webpack": "19\.2\.8"/);
+  assert.doesNotMatch(pkg, /19\.2\.6/);
 });
