@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ProfileComparison } from "./ProfileComparison";
+import { useCallback, useEffect, useState } from "react";
+import { GroupComparison, type RoomReference } from "./GroupComparison";
 
 type Question = {
   id: string;
@@ -100,12 +100,12 @@ const QUESTIONS: Question[] = [
     id: "sexual-exploration",
     number: "07",
     title: "Sexual exploration",
-    prompt: "What kind of sexual experience feels most appealing?",
-    left: "Familiar / consistent",
+    prompt: "Where does sexual taste tend to fall?",
+    left: "Vanilla",
     center: "A mix of both",
-    right: "Novel / varied",
-    shortLeft: "Familiar",
-    shortRight: "Exploratory",
+    right: "Kinky",
+    shortLeft: "Vanilla",
+    shortRight: "Kinky",
     leftEmoji: "🏠",
     rightEmoji: "😈",
   },
@@ -137,7 +137,7 @@ function makeShareText(answers: Record<string, number>, shareLink: string) {
   });
 
   return [
-    ...(shareLink ? [`Compare profiles: ${shareLink}`, ""] : []),
+    ...(shareLink ? [`Join my Between group: ${shareLink}`, ""] : []),
     "BETWEEN · PROFILE",
     ...rows,
   ].join("\n");
@@ -148,17 +148,21 @@ export default function Home() {
   const [view, setView] = useState<"quiz" | "results">("quiz");
   const [copied, setCopied] = useState(false);
   const [shareBaseUrl, setShareBaseUrl] = useState("");
-  const [sharedProfileCode, setSharedProfileCode] = useState("");
+  const [sharedRoom, setSharedRoom] = useState<RoomReference | null>(null);
+  const [groupShareLink, setGroupShareLink] = useState("");
   const answeredCount = Object.keys(answers).length;
   const complete = answeredCount === QUESTIONS.length;
-  const profileCode = complete ? `B7-${QUESTIONS.map((question) => answers[question.id]).join("")}` : "";
-  const shareLink = shareBaseUrl && profileCode ? `${shareBaseUrl}#profile=${profileCode}` : "";
-  const shareText = makeShareText(answers, shareLink);
+  const shareText = makeShareText(answers, groupShareLink);
 
   useEffect(() => {
     setShareBaseUrl(`${window.location.origin}${window.location.pathname}`);
-    const match = window.location.hash.match(/^#profile=(B7-[1-7]{7})$/i);
-    if (match) setSharedProfileCode(match[1].toUpperCase());
+    const match = window.location.hash.match(/^#group=([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/);
+    if (match) setSharedRoom({ roomId: match[1], key: match[2] });
+  }, []);
+
+  const updateGroupShareLink = useCallback((link: string) => {
+    setGroupShareLink(link);
+    setCopied(false);
   }, []);
 
   const updateAnswer = (id: string, value: number) => {
@@ -198,8 +202,8 @@ export default function Home() {
                 Identity, attraction, desire, and behavior can differ. Each dimension stands on its own.
               </p>
             </div>
-            {sharedProfileCode ? (
-              <p className="shared-profile-note"><strong>Shared profile ready.</strong> Answer the seven dimensions to compare shapes.</p>
+            {sharedRoom ? (
+              <p className="shared-profile-note"><strong>Friend group ready.</strong> Answer the seven dimensions to join the graph.</p>
             ) : null}
           </section>
 
@@ -294,20 +298,22 @@ export default function Home() {
 
           <div className="result-actions">
             <button className="text-button" type="button" onClick={() => setView("quiz")}>← Revise answers</button>
-            <p>Answers stay in this browser tab only.</p>
+            <p>Group profiles are encrypted before saving.</p>
           </div>
 
-          <ProfileComparison
+          <GroupComparison
             labels={DIMENSION_LABELS}
             values={QUESTIONS.map((question) => answers[question.id])}
-            initialCode={sharedProfileCode}
+            initialRoom={sharedRoom}
+            baseUrl={shareBaseUrl}
+            onShareLink={updateGroupShareLink}
           />
 
           <div className="share-section">
             <div className="share-copy">
               <h2>Copy & share</h2>
-              <p>The link opens the exact profile. Emoji anchors make the five-band summary readable without a key.</p>
-              <button className="primary copy-button" type="button" onClick={copyResults}>
+              <p>{groupShareLink ? "The group link stays at the top; emoji anchors keep the summary readable anywhere." : "Start a friend group above to add a private link to the result."}</p>
+              <button className="primary copy-button" type="button" onClick={copyResults} disabled={!groupShareLink}>
                 {copied ? "Copied" : "Copy results"} <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
               </button>
               <span className="copy-status" role="status" aria-live="polite">{copied ? "Ready to paste." : ""}</span>

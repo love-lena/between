@@ -46,7 +46,7 @@ main {
 .hairline { width: 16px; height: 2px; background: var(--ink); }
 
 .intro, .results-heading { padding: 26px 28px 22px; }
-h1, .comparison-copy h2, .share-copy h2 { margin: 0 0 10px; font-size: 10px; line-height: 1.4; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+h1, .group-copy h2, .share-copy h2 { margin: 0 0 10px; font-size: 10px; line-height: 1.4; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .intro-copy, .results-heading > p:last-child { max-width: 520px; margin-top: 0; font-size: 13px; line-height: 1.5; }
 .intro-copy p { margin: 0 0 10px; }
 .intro-copy .quiet { color: var(--muted); font-size: 11px; }
@@ -81,7 +81,7 @@ h1, .comparison-copy h2, .share-copy h2 { margin: 0 0 10px; font-size: 10px; lin
 .progress-track span { display: block; height: 100%; background: var(--accent); transition: width .2s ease; }
 .primary { min-width: 180px; min-height: 46px; border: 2px solid var(--ink); background: var(--accent); color: var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 0 17px; display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: box-shadow .12s ease, transform .12s ease; }
 .primary:hover:not(:disabled) { box-shadow: 1px 1px 0 var(--ink); transform: translate(2px, 2px); }
-.primary:focus-visible, .text-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.primary:focus-visible, .text-button:focus-visible, .group-form button:focus-visible, .group-members button:focus-visible, .group-meta button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .primary:disabled { opacity: .4; box-shadow: none; cursor: not-allowed; }
 
 .results { animation: reveal .35s ease both; }
@@ -98,31 +98,28 @@ h1, .comparison-copy h2, .share-copy h2 { margin: 0 0 10px; font-size: 10px; lin
 .result-actions p { margin: 0; color: var(--muted); font-size: 9px; }
 .text-button { border: 0; border-bottom: 1px solid var(--ink); background: transparent; padding: 4px 0; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
 
-.comparison-section { border-top: 2px solid var(--ink); }
-.comparison-copy { padding: 28px 28px 22px; }
-.comparison-copy > p, .share-copy > p { max-width: 520px; color: var(--muted); font-size: 11px; line-height: 1.5; }
-.comparison-code { margin-top: 22px; border: 2px solid var(--ink); background: var(--white); box-shadow: 3px 3px 0 var(--ink); display: grid; grid-template-columns: 1fr auto; }
-.comparison-code > span { grid-column: 1 / -1; padding: 10px 12px 0; color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .1em; }
-.comparison-code code { padding: 11px 12px; font-size: 14px; letter-spacing: .1em; }
-.comparison-code button, .compare-input button { border: 0; border-left: 2px solid var(--ink); background: var(--sun); padding: 0 14px; font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
-.comparison-code button:hover, .compare-input button:hover { background: var(--soft); }
-.comparison-copy > p.privacy-note, .comparison-copy > p.method-note { font-size: 9px; }
-.compare-input { margin-top: 20px; }
-.compare-input > label { display: block; margin-bottom: 7px; font-size: 8px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.compare-input > div { display: grid; grid-template-columns: 1fr auto; min-height: 43px; border: 2px solid var(--ink); background: var(--white); box-shadow: 3px 3px 0 var(--ink); }
-.compare-input input { min-width: 0; border: 0; background: transparent; padding: 0 12px; font-family: 'Courier New', monospace; font-size: 12px; letter-spacing: .08em; outline: none; text-transform: uppercase; }
-.compare-input > div:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
-.comparison-error { display: block; min-height: 14px; margin-top: 6px; color: #81422f; font-size: 9px; }
-.similarity-result { margin-top: 16px; display: flex; align-items: baseline; gap: 10px; }
-.similarity-result strong { font-size: 38px; font-weight: 700; }
-.similarity-result span { color: var(--muted); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
-.comparison-legend { margin-top: 16px; display: flex; gap: 18px; color: var(--muted); font-size: 8px; letter-spacing: .06em; text-transform: uppercase; }
-.comparison-legend span { display: flex; align-items: center; gap: 6px; }
-.comparison-legend i { width: 16px; height: 2px; display: inline-block; }
-.self-key { background: var(--accent); }
-.other-key { background: var(--focus); }
+.group-section { border-top: 2px solid var(--ink); }
+.group-copy { padding: 28px 28px 22px; }
+.group-copy > p, .share-copy > p { max-width: 520px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.group-form { margin-top: 20px; }
+.group-form > label { display: block; margin-bottom: 7px; font-size: 8px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.group-form > div { display: grid; grid-template-columns: 1fr auto; min-height: 43px; border: 2px solid var(--ink); background: var(--white); box-shadow: 3px 3px 0 var(--ink); }
+.group-form input { min-width: 0; border: 0; background: transparent; padding: 0 12px; outline: none; }
+.group-form > div:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+.group-form button { border: 0; border-left: 2px solid var(--ink); background: var(--sun); padding: 0 14px; font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.group-form button:hover:not(:disabled) { background: var(--soft); }
+.group-form button:disabled { opacity: .5; cursor: wait; }
+.group-error { display: block; min-height: 14px; margin-top: 6px; color: #81422f; font-size: 9px; }
+.group-members { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 7px; }
+.group-members button { min-height: 28px; border: 1px solid var(--ink); background: var(--white); box-shadow: 2px 2px 0 var(--ink); padding: 0 9px; display: inline-flex; align-items: center; gap: 6px; font-size: 9px; cursor: pointer; }
+.group-members button.muted { opacity: .45; box-shadow: none; }
+.group-members i { width: 8px; height: 8px; border: 1px solid var(--ink); border-radius: 50%; }
+.empty-group { color: var(--muted); font-size: 9px; }
+.group-meta { margin-top: 14px; display: flex; justify-content: space-between; color: var(--muted); font-size: 8px; letter-spacing: .05em; text-transform: uppercase; }
+.group-meta button { border: 0; border-bottom: 1px solid var(--ink); background: transparent; padding: 0; color: var(--muted); font-size: inherit; text-transform: uppercase; cursor: pointer; }
 .comparison-chart { padding: 8px 24px 22px; border-block: 2px solid var(--ink); display: grid; place-items: center; background: var(--soft); }
 .comparison-chart canvas { display: block; width: min(100%, 500px); height: auto; }
+.group-chart { border-bottom: 0; }
 
 .share-section { border-top: 2px solid var(--ink); }
 .share-copy { padding: 28px 28px 22px; }
@@ -155,7 +152,7 @@ footer { min-height: 74px; padding: 0 28px; border-top: 2px solid var(--ink); di
   .profile-row { margin-bottom: 24px; }
   .result-actions { margin: 0 14px 30px; align-items: flex-start; gap: 18px; }
   .result-actions p { max-width: 145px; text-align: right; }
-  .comparison-copy, .share-copy { padding: 24px 14px 18px; }
+  .group-copy, .share-copy { padding: 24px 14px 18px; }
   .comparison-chart { padding: 0 8px 18px; }
   .comparison-chart canvas { width: min(100%, 430px); }
   .copy-status { display: block; min-height: 13px; margin: 9px 0 0; }

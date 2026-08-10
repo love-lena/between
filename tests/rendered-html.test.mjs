@@ -26,6 +26,8 @@ test("server-renders all seven gender and sexuality dimensions", async () => {
   assert.match(html, /Gender identity/);
   assert.match(html, /Sexual orientation/);
   assert.match(html, /Relationship attitude/);
+  assert.match(html, /Vanilla/);
+  assert.match(html, /Kinky/);
   assert.match(html, /aria-label="Strongly Masculine-aligned"/);
   assert.match(html, /aria-label="Neither \/ mixed"/);
   assert.match(html, /aria-label="Strongly Feminine-aligned"/);
@@ -33,10 +35,11 @@ test("server-renders all seven gender and sexuality dimensions", async () => {
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/);
 });
 
-test("source includes the editable, copyable, and comparable result flow", async () => {
-  const [page, comparison, layout] = await Promise.all([
+test("source includes encrypted friend groups and the copyable result flow", async () => {
+  const [page, comparison, route, layout] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/ProfileComparison.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/GroupComparison.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/api/groups/[roomId]/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
   ]);
 
@@ -54,22 +57,24 @@ test("source includes the editable, copyable, and comparable result flow", async
   assert.doesNotMatch(page, /🧭/);
   assert.match(page, /BETWEEN · PROFILE/);
   assert.match(page, /return \[\s+\.\.\.\(shareLink[\s\S]+?"BETWEEN · PROFILE"/);
+  assert.match(page, /Join my Between group:/);
   assert.doesNotMatch(page, /SHARE_NUMBERS|① identity|② expression/);
-  assert.match(page, /Compare profiles:/);
-  assert.match(page, /#profile=\$\{profileCode\}/);
-  assert.match(page, /Shared profile ready/);
+  assert.match(page, /#group=/);
+  assert.match(page, /Friend group ready/);
   assert.match(page, /index === position \? "◆" : "◇"/);
   assert.match(page, /Copy & share/);
   assert.doesNotMatch(page, /Seven dimensions\.<br \/>No single label/);
   assert.doesNotMatch(page, /One profile\.<br \/>Seven dimensions/);
   assert.doesNotMatch(page, /Made to copy/);
   assert.match(page, /role="status" aria-live="polite"/);
-  assert.match(page, /<ProfileComparison/);
-  assert.match(comparison, /CODE_PATTERN = \/\^B7-/);
+  assert.match(page, /<GroupComparison/);
+  assert.match(comparison, /AES-GCM/);
+  assert.match(comparison, /Start group/);
+  assert.match(comparison, /expires in 30 days/);
   assert.match(comparison, /CanvasRenderingContext2D/);
-  assert.match(comparison, /Profile comparison/);
-  assert.match(comparison, /geometric similarity/);
-  assert.match(comparison, /not a compatibility score/);
-  assert.match(comparison, /useState\(initialCode\)/);
+  assert.match(comparison, /overlaid seven-dimensional profiles/);
+  assert.match(route, /MAX_PROFILES = 24/);
+  assert.match(route, /secretHash/);
+  assert.match(route, /THIRTY_DAYS/);
   assert.match(layout, /title: "Between — Gender and sexuality profile"/);
 });
