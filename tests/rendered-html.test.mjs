@@ -36,9 +36,10 @@ test("server-renders all seven gender and sexuality dimensions", async () => {
 });
 
 test("source includes encrypted friend groups and the copyable result flow", async () => {
-  const [page, comparison, route, layout] = await Promise.all([
+  const [page, comparison, birds, route, layout] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/GroupComparison.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/ProfileBird.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/api/groups/[roomId]/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
   ]);
@@ -83,10 +84,12 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(comparison, /Forget this device/);
   assert.match(comparison, /group-you/);
   assert.match(comparison, /setProfiles\(\[\]\)/);
-  assert.match(comparison, /BIRD_STRETCH = 2\.4/);
+  assert.match(birds, /BIRD_STRETCH = 2\.4/);
+  assert.match(birds, /window\.devicePixelRatio/);
+  assert.match(birds, /ResizeObserver/);
   assert.match(comparison, /profileColor\(index\)/);
   assert.match(comparison, /ProfileBird/);
-  assert.match(comparison, /CanvasRenderingContext2D/);
+  assert.match(birds, /CanvasRenderingContext2D/);
   assert.match(comparison, /seven-dimensional profile birds/);
   assert.match(route, /MAX_PROFILES/);
   assert.match(layout, /title: "Between — Gender and sexuality profile"/);

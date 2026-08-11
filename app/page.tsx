@@ -173,24 +173,29 @@ export default function Home() {
   const shareText = makeShareText(answers, groupShareLink);
 
   useEffect(() => {
-    const stored = sessionStorage.getItem(PROFILE_STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored) as { answers?: Record<string, number>; view?: string };
-        const nextAnswers: Record<string, number> = {};
-        for (const question of QUESTIONS) {
-          const value = parsed.answers?.[question.id];
-          if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 7) {
-            nextAnswers[question.id] = value;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      const stored = sessionStorage.getItem(PROFILE_STORAGE_KEY);
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored) as { answers?: Record<string, number>; view?: string };
+          const nextAnswers: Record<string, number> = {};
+          for (const question of QUESTIONS) {
+            const value = parsed.answers?.[question.id];
+            if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 7) {
+              nextAnswers[question.id] = value;
+            }
           }
+          setAnswers(nextAnswers);
+          if (parsed.view === "results" && Object.keys(nextAnswers).length === QUESTIONS.length) setView("results");
+        } catch {
+          sessionStorage.removeItem(PROFILE_STORAGE_KEY);
         }
-        setAnswers(nextAnswers);
-        if (parsed.view === "results" && Object.keys(nextAnswers).length === QUESTIONS.length) setView("results");
-      } catch {
-        sessionStorage.removeItem(PROFILE_STORAGE_KEY);
       }
-    }
-    setRestored(true);
+      setRestored(true);
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {

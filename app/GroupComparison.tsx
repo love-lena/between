@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   accessProof,
   decodeProfiles,
@@ -10,10 +10,9 @@ import {
   type GroupProfile,
   type RoomReference,
 } from "./group-profile-codec";
+import { ProfileBird, profileColor } from "./ProfileBird";
 
 export type { RoomReference } from "./group-profile-codec";
-
-const BIRD_STRETCH = 2.4;
 
 class GroupRequestError extends Error {
   constructor(message: string, readonly status: number) {
@@ -33,102 +32,6 @@ type GroupComparisonProps = {
   baseUrl: string;
   onShareLink: (link: string) => void;
 };
-
-function profileColor(index: number) {
-  const hue = (345 + index * 137.508) % 360;
-  const saturation = 62 + (index % 3) * 4;
-  const lightness = 44 + (index % 2) * 9;
-  return `hsl(${hue.toFixed(1)} ${saturation}% ${lightness}%)`;
-}
-
-function birdPath(context: CanvasRenderingContext2D, values: number[], color: string) {
-  const dimensions = values.map((value) => (value - 4) / 3);
-  const [identity, expression, orientation, drive, romance, relationship, exploration] = dimensions;
-  const bodyWidth = 24 + Math.abs(drive) * 12;
-  const bodyHeight = 34 + drive * 14;
-  const leftWing = 27 + Math.abs(romance) * 36 * BIRD_STRETCH;
-  const rightWing = 27 + Math.abs(relationship) * 36 * BIRD_STRETCH;
-  const tailLength = 20 + Math.abs(exploration) * 24 * BIRD_STRETCH;
-
-  context.save();
-  context.translate(90, 45);
-  context.scale(.68, .68);
-  context.rotate(identity * .38);
-  context.fillStyle = color;
-  context.strokeStyle = color;
-  context.lineJoin = "round";
-  context.lineCap = "round";
-
-  context.globalAlpha = .22;
-  context.beginPath();
-  context.ellipse(0, 12, bodyWidth, bodyHeight, 0, 0, Math.PI * 2);
-  context.fill();
-  context.globalAlpha = 1;
-  context.lineWidth = 2.5;
-  context.stroke();
-
-  const beakSide = orientation < 0 ? -1 : 1;
-  const beakLength = 17 + Math.abs(orientation) * 29 * BIRD_STRETCH;
-  context.globalAlpha = .8;
-  context.beginPath();
-  context.moveTo(beakSide * bodyWidth * .8, -12);
-  context.lineTo(beakSide * (bodyWidth + beakLength), -5);
-  context.lineTo(beakSide * bodyWidth * .8, 2);
-  context.closePath();
-  context.fill();
-  context.stroke();
-
-  context.globalAlpha = .24;
-  context.beginPath();
-  context.moveTo(-bodyWidth * .65, 0);
-  context.quadraticCurveTo(-leftWing, -romance * 23, -leftWing - 8, 31 + romance * 18);
-  context.quadraticCurveTo(-bodyWidth, 34, -bodyWidth * .35, 17);
-  context.closePath();
-  context.fill();
-  context.stroke();
-
-  context.beginPath();
-  context.moveTo(bodyWidth * .65, 0);
-  context.quadraticCurveTo(rightWing, -relationship * 23, rightWing + 8, 31 + relationship * 18);
-  context.quadraticCurveTo(bodyWidth, 34, bodyWidth * .35, 17);
-  context.closePath();
-  context.fill();
-  context.stroke();
-
-  context.globalAlpha = 1;
-  const tailSpread = 12 + Math.abs(expression) * 15 * BIRD_STRETCH;
-  [-1, 0, 1].forEach((offset) => {
-    context.beginPath();
-    context.moveTo(offset * 7, bodyHeight * .72);
-    context.lineTo(offset * tailSpread + expression * 7, bodyHeight + tailLength + Math.abs(offset) * 5);
-    context.stroke();
-  });
-
-  context.fillStyle = "#28213d";
-  context.beginPath();
-  context.arc(beakSide * 9, -17, 3, 0, Math.PI * 2);
-  context.fill();
-  context.restore();
-}
-
-function ProfileBird({ profile, color, muted }: { profile: GroupProfile; color: string; muted: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (!canvas || !context) return;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    birdPath(context, profile.values, color);
-  }, [color, profile.values]);
-
-  return (
-    <figure className={muted ? "profile-bird muted" : "profile-bird"}>
-      <canvas ref={canvasRef} width={180} height={180} role="img" aria-label={`${profile.nickname}'s seven-dimensional profile bird`} />
-      <figcaption>{profile.nickname}</figcaption>
-    </figure>
-  );
-}
 
 async function groupHeaders(reference: RoomReference, extra?: HeadersInit) {
   const headers = new Headers(extra);
@@ -185,10 +88,10 @@ export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: G
   const [error, setError] = useState("");
   const [roomUnavailable, setRoomUnavailable] = useState(false);
 
-  const applyProfiles = (next: Awaited<ReturnType<typeof requestProfiles>>) => {
+  const applyProfiles = useCallback((next: Awaited<ReturnType<typeof requestProfiles>>) => {
     setProfiles(next.profiles);
     setInvalidProfileIds(next.invalidProfileIds);
-  };
+  }, []);
 
   useEffect(() => {
     if (!room) return;
@@ -225,7 +128,7 @@ export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: G
       active = false;
       window.clearInterval(timer);
     };
-  }, [room]);
+  }, [applyProfiles, onShareLink, room]);
 
   const localProfile = credential ? profiles.find((profile) => profile.profileId === credential.profileId) : null;
 
