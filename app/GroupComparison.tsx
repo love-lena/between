@@ -19,6 +19,12 @@ const INNER_RADIUS = 42;
 const OUTER_RADIUS = 205;
 const COLORS = ["#ff5d73", "#5b4dff", "#d96800", "#11866f", "#9a3eaa", "#0072a8", "#a25b00", "#cf3974"];
 
+class GroupRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 type StoredCredential = {
   profileId: string;
   secret: string;
@@ -74,7 +80,7 @@ async function requestProfiles(reference: RoomReference) {
   const response = await fetch(`/api/groups/${reference.roomId}`, {
     headers: await groupHeaders(reference),
   });
-  if (!response.ok) throw new Error(await responseMessage(response, "Could not load this group."));
+  if (!response.ok) throw new GroupRequestError(await responseMessage(response, "Could not load this group."), response.status);
   const body = await response.json() as { profiles: EncryptedProfile[] };
   return decodeProfiles(reference, body.profiles);
 }
@@ -106,6 +112,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [roomUnavailable, setRoomUnavailable] = useState(false);
 
   const applyProfiles = (next: Awaited<ReturnType<typeof requestProfiles>>) => {
     setProfiles(next.profiles);
@@ -126,9 +133,19 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
         if (active) {
           applyProfiles(next);
           setError("");
+          setRoomUnavailable(false);
         }
       } catch (caught) {
-        if (active) setError(caught instanceof Error ? caught.message : "This group is unavailable.");
+        if (active) {
+          const unavailable = caught instanceof GroupRequestError && caught.status === 404;
+          setError(caught instanceof Error ? caught.message : "This group is unavailable.");
+          if (unavailable) {
+            setRoomUnavailable(true);
+            setProfiles([]);
+            setInvalidProfileIds([]);
+            onShareLink("");
+          }
+        }
       }
     };
     void refresh();
@@ -147,7 +164,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
 
     context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     context.lineJoin = "round";
-    context.font = '700 11px "Trebuchet MS", Arial';
+    context.font = '700 16px "Trebuchet MS", Arial';
     context.textAlign = "center";
     context.textBaseline = "middle";
 
@@ -165,7 +182,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
       context.stroke();
     }
 
-    labels.forEach((label, index) => {
+    labels.forEach((_, index) => {
       const axisEnd = point(index, INNER_RADIUS + OUTER_RADIUS);
       const labelPosition = point(index, INNER_RADIUS + OUTER_RADIUS + 36);
       context.beginPath();
@@ -176,7 +193,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
       context.stroke();
       context.fillStyle = "#28213d";
       context.textAlign = labelPosition.x > CENTER + 20 ? "right" : labelPosition.x < CENTER - 20 ? "left" : "center";
-      context.fillText(label.toUpperCase(), labelPosition.x, labelPosition.y);
+      context.fillText(`Q${index + 1}`, labelPosition.x, labelPosition.y);
     });
 
     profiles.forEach((profile, index) => {
@@ -187,6 +204,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
   const localProfile = credential ? profiles.find((profile) => profile.profileId === credential.profileId) : null;
 
   const saveProfile = async () => {
+    if (roomUnavailable) return;
     const name = nickname.trim() || localProfile?.nickname || "";
     if (!name) {
       setError("Add a nickname first.");
@@ -327,6 +345,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
       history.replaceState(null, "", `${location.pathname}${location.search}`);
       window.dispatchEvent(new HashChangeEvent("hashchange"));
       setRoom(null);
+      setRoomUnavailable(false);
       setCredential(null);
       setProfiles([]);
       setInvalidProfileIds([]);
@@ -352,7 +371,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
     <section className="group-section" aria-labelledby="group-title">
       <div className="group-copy">
         <h2 id="group-title">Friend group</h2>
-        <p>{room ? "Everyone with this link can add a profile and see the shapes together." : "Start a private group link, then pass it around."}</p>
+        <p>{roomUnavailable ? "This group has expired or was deleted." : room ? "Everyone with this link can add a profile and see the shapes together." : "Start a private group link, then pass it around."}</p>
 
         <div className="group-form">
           <label htmlFor="group-nickname">Nickname</label>
@@ -365,16 +384,16 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
               onChange={(event) => setNickname(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter") void saveProfile(); }}
             />
-            <button type="button" disabled={busy} onClick={saveProfile}>
+            <button type="button" disabled={busy || roomUnavailable} onClick={saveProfile}>
               {busy ? "Saving…" : localProfile ? "Update mine" : room ? "Add me" : "Start group"}
             </button>
           </div>
           <span className="group-error" role="status">{error}</span>
         </div>
 
-        {room ? (
+        {room && !roomUnavailable ? (
           <>
-            <div className="group-members" aria-label="Group members">
+            <div className="group-members" role="group" aria-label="Group members">
               {profiles.length ? profiles.map((profile, index) => (
                 <span className="group-member" key={profile.profileId}>
                   <button
@@ -415,7 +434,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
         ) : null}
       </div>
 
-      {room && profiles.length ? (
+      {room && !roomUnavailable && profiles.length ? (
         <div className="comparison-chart group-chart">
           <canvas
             ref={canvasRef}
@@ -424,6 +443,9 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
             aria-label={`${profiles.length} overlaid seven-dimensional profiles`}
             role="img"
           />
+          <ol className="group-axis-key" aria-label="Chart axes">
+            {labels.map((label, index) => <li key={label}><strong>Q{index + 1}</strong> {label}</li>)}
+          </ol>
         </div>
       ) : null}
     </section>

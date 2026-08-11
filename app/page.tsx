@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { GroupComparison, type RoomReference } from "./GroupComparison";
 
 type Question = {
@@ -112,6 +112,7 @@ const QUESTIONS: Question[] = [
 ];
 
 const DIMENSION_LABELS = QUESTIONS.map((question) => question.title);
+const PROFILE_STORAGE_KEY = "between-profile-v1";
 
 const VALUE_STRENGTHS = [
   "Strongly",
@@ -159,14 +160,41 @@ function locationSnapshot() {
 export default function Home() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [view, setView] = useState<"quiz" | "results">("quiz");
+  const [restored, setRestored] = useState(false);
   const [copied, setCopied] = useState(false);
   const [groupShareLink, setGroupShareLink] = useState("");
   const [shareBaseUrl, hash] = useSyncExternalStore(subscribeToLocation, locationSnapshot, () => "\n").split("\n", 2);
   const roomMatch = hash.match(/^#group=([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/);
   const sharedRoom: RoomReference | null = roomMatch ? { roomId: roomMatch[1], key: roomMatch[2] } : null;
+  const invalidRoomLink = hash.startsWith("#group=") && !sharedRoom;
   const answeredCount = Object.keys(answers).length;
   const complete = answeredCount === QUESTIONS.length;
   const shareText = makeShareText(answers, groupShareLink);
+
+  useEffect(() => {
+    const stored = sessionStorage.getItem(PROFILE_STORAGE_KEY);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as { answers?: Record<string, number>; view?: string };
+        const nextAnswers: Record<string, number> = {};
+        for (const question of QUESTIONS) {
+          const value = parsed.answers?.[question.id];
+          if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 7) {
+            nextAnswers[question.id] = value;
+          }
+        }
+        setAnswers(nextAnswers);
+        if (parsed.view === "results" && Object.keys(nextAnswers).length === QUESTIONS.length) setView("results");
+      } catch {
+        sessionStorage.removeItem(PROFILE_STORAGE_KEY);
+      }
+    }
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (restored) sessionStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ answers, view }));
+  }, [answers, restored, view]);
 
   const updateGroupShareLink = useCallback((link: string) => {
     setGroupShareLink(link);
@@ -212,6 +240,8 @@ export default function Home() {
             </div>
             {sharedRoom ? (
               <p className="shared-profile-note"><strong>Friend group ready.</strong> Answer the seven dimensions to join the graph.</p>
+            ) : invalidRoomLink ? (
+              <p className="shared-profile-note invalid-link-note"><strong>This group link is incomplete or invalid.</strong> Ask for a fresh link, or continue to make a new profile.</p>
             ) : null}
           </section>
 
@@ -287,7 +317,7 @@ export default function Home() {
             <p>Each marker reflects a current self-description. No position is a diagnosis, score, or ideal.</p>
           </div>
 
-          <div className="profile-card" aria-label="Spectrum result profile">
+          <div className="profile-card" role="region" aria-label="Spectrum result profile">
             {QUESTIONS.map((question) => {
               const value = answers[question.id];
               return (
@@ -320,8 +350,8 @@ export default function Home() {
           <div className="share-section">
             <div className="share-copy">
               <h2>Copy & share</h2>
-              <p>{groupShareLink ? "The group link stays at the top; emoji anchors keep the summary readable anywhere." : "Start a friend group above to add a private link to the result."}</p>
-              <button className="primary copy-button" type="button" onClick={copyResults} disabled={!groupShareLink}>
+              <p>{groupShareLink ? "The group link stays at the top; emoji anchors keep the summary readable anywhere." : "Copy this profile as-is, or start a friend group above to add a private link."}</p>
+              <button className="primary copy-button" type="button" onClick={copyResults}>
                 {copied ? "Copied" : "Copy results"} <span aria-hidden="true">{copied ? "✓" : "⧉"}</span>
               </button>
               <span className="copy-status" role="status" aria-live="polite">{copied ? "Ready to paste." : ""}</span>

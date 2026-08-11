@@ -52,9 +52,10 @@ h1, .group-copy h2, .share-copy h2 { margin: 0 0 10px; font-size: 10px; line-hei
 .intro-copy .quiet { color: var(--muted); font-size: 11px; }
 .shared-profile-note { margin: 18px 0 0; padding: 11px 12px; border: 2px solid var(--ink); background: var(--sun); box-shadow: 3px 3px 0 var(--ink); color: var(--muted); font-size: 10px; line-height: 1.4; transform: rotate(-.4deg); }
 .shared-profile-note strong { color: var(--ink); }
+.invalid-link-note { background: #ffd1df; }
 
 .quiz { border-top: 2px solid var(--ink); }
-.question { margin: 0; padding: 23px 28px 22px; border: 0; border-bottom: 2px solid var(--ink); display: grid; grid-template-columns: 190px 1fr; gap: 24px; align-items: center; transition: background .2s ease; }
+.question { min-width: 0; margin: 0; padding: 23px 28px 22px; border: 0; border-bottom: 2px solid var(--ink); display: grid; grid-template-columns: 190px 1fr; gap: 24px; align-items: center; transition: background .2s ease; }
 .question:nth-child(even) { background: rgba(255,255,255,.2); }
 .question.answered { background: #ffd1df; }
 .question legend { float: left; width: 100%; display: grid; grid-template-columns: 24px 1fr; gap: 8px; font-size: 17px; font-weight: 700; line-height: 1.15; }
@@ -65,6 +66,7 @@ h1, .group-copy h2, .share-copy h2 { margin: 0 0 10px; font-size: 10px; line-hei
 .scale-labels, .mobile-anchors { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 7px; color: var(--muted); font-size: 8px; line-height: 1.15; letter-spacing: .04em; text-transform: uppercase; }
 .scale-labels span:nth-child(2), .mobile-anchors span:nth-child(2) { text-align: center; }
 .scale-labels span:last-child, .mobile-anchors span:last-child { text-align: right; }
+.mobile-anchors span { min-width: 0; overflow-wrap: anywhere; }
 .scale { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); }
 .scale::before { content: ""; position: absolute; top: 50%; right: 7.14%; left: 7.14%; height: 2px; background: var(--ink); transform: translateY(-50%); }
 .choice { position: relative; min-width: 0; min-height: 38px; cursor: pointer; }
@@ -124,6 +126,8 @@ h1, .group-copy h2, .share-copy h2 { margin: 0 0 10px; font-size: 10px; line-hei
 .group-controls { display: flex; gap: 12px; flex: 0 0 auto; margin-left: 18px; }
 .comparison-chart { padding: 8px 24px 22px; border-block: 2px solid var(--ink); display: grid; place-items: center; background: var(--soft); }
 .comparison-chart canvas { display: block; width: min(100%, 500px); height: auto; }
+.group-axis-key { width: min(100%, 500px); margin: -16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 18px; list-style: none; color: var(--muted); font-size: 9px; line-height: 1.3; }
+.group-axis-key strong { color: var(--ink); }
 .group-chart { border-bottom: 0; }
 
 .share-section { border-top: 2px solid var(--ink); }
@@ -145,7 +149,8 @@ footer { min-height: 74px; padding: 0 28px; border-top: 2px solid var(--ink); di
   .intro, .results-heading { padding: 22px 14px 18px; }
   .intro-copy, .results-heading > p:last-child { font-size: 12px; }
   .question { padding: 18px 14px 17px; display: block; }
-  .question legend { margin-bottom: 13px; grid-template-columns: 20px 1fr; font-size: 17px; }
+  .question legend, .scale-wrap { min-width: 0; width: 100%; }
+  .question legend { float: none; margin-bottom: 13px; grid-template-columns: 20px 1fr; font-size: 17px; }
   .question-prompt { margin-top: 4px; }
   .scale-labels { display: none; }
   .mobile-anchors { display: grid; }
@@ -160,6 +165,7 @@ footer { min-height: 74px; padding: 0 28px; border-top: 2px solid var(--ink); di
   .group-copy, .share-copy { padding: 24px 14px 18px; }
   .comparison-chart { padding: 0 8px 18px; }
   .comparison-chart canvas { width: min(100%, 430px); }
+  .group-axis-key { margin-top: -12px; padding: 0 8px; grid-template-columns: 1fr; font-size: 10px; }
   .copy-status { display: block; min-height: 13px; margin: 9px 0 0; }
   .preview-wrap { padding: 20px 14px 26px; }
   .preview-wrap textarea { height: 210px; padding: 13px 11px; font-size: 10px; }

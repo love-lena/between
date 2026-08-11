@@ -44,6 +44,9 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   ]);
 
   assert.match(page, /navigator\.clipboard\.writeText\(shareText\)/);
+  assert.match(page, /between-profile-v1/);
+  assert.match(page, /sessionStorage\.setItem/);
+  assert.match(page, /This group link is incomplete or invalid/);
   assert.match(page, /LIVE COPY PREVIEW/);
   assert.match(page, /Revise answers/);
   assert.doesNotMatch(page, /ShareFormat|SHARE_FORMATS|name="share-format"/);
@@ -63,6 +66,7 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(page, /Friend group ready/);
   assert.match(page, /index === position \? "◆" : "◇"/);
   assert.match(page, /Copy & share/);
+  assert.doesNotMatch(page, /onClick=\{copyResults\} disabled=/);
   assert.doesNotMatch(page, /Seven dimensions\.<br \/>No single label/);
   assert.doesNotMatch(page, /One profile\.<br \/>Seven dimensions/);
   assert.doesNotMatch(page, /Made to copy/);
@@ -74,6 +78,9 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(comparison, /encrypted records removed during routine cleanup/i);
   assert.match(comparison, /X-Room-Owner/);
   assert.match(comparison, /invalidProfileIds/);
+  assert.match(comparison, /roomUnavailable/);
+  assert.match(comparison, /setProfiles\(\[\]\)/);
+  assert.match(comparison, /group-axis-key/);
   assert.match(comparison, /CanvasRenderingContext2D/);
   assert.match(comparison, /overlaid seven-dimensional profiles/);
   assert.match(route, /MAX_PROFILES/);
