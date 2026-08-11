@@ -118,6 +118,7 @@ h1, .group-copy h2, .share-copy h2 { margin: 0 0 10px; font-size: 10px; line-hei
 .group-members .owner-remove { margin-left: -1px; padding: 0 7px; background: var(--soft); box-shadow: 2px 2px 0 var(--ink); font-size: 14px; }
 .group-members button.muted { opacity: .45; box-shadow: none; }
 .group-members i { width: 8px; height: 8px; border: 1px solid var(--ink); border-radius: 50%; }
+.group-you { padding: 1px 4px; background: var(--sun); font-size: 7px; letter-spacing: .08em; text-transform: uppercase; }
 .invalid-profiles { margin: 12px 0 0; color: #81422f; font-size: 9px; }
 .invalid-profiles button { margin-left: 7px; border: 0; border-bottom: 1px solid currentColor; background: transparent; padding: 0; color: inherit; font: inherit; cursor: pointer; }
 .empty-group { color: var(--muted); font-size: 9px; }

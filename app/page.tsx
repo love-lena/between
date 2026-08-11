@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { GroupComparison, type RoomReference } from "./GroupComparison";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { GroupComparison, rememberedProfile, type RoomReference } from "./GroupComparison";
 
 type Question = {
   id: string;
@@ -164,8 +164,10 @@ export default function Home() {
   const [copied, setCopied] = useState(false);
   const [groupShareLink, setGroupShareLink] = useState("");
   const [shareBaseUrl, hash] = useSyncExternalStore(subscribeToLocation, locationSnapshot, () => "\n").split("\n", 2);
-  const roomMatch = hash.match(/^#group=([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/);
-  const sharedRoom: RoomReference | null = roomMatch ? { roomId: roomMatch[1], key: roomMatch[2] } : null;
+  const sharedRoom = useMemo<RoomReference | null>(() => {
+    const roomMatch = hash.match(/^#group=([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/);
+    return roomMatch ? { roomId: roomMatch[1], key: roomMatch[2] } : null;
+  }, [hash]);
   const invalidRoomLink = hash.startsWith("#group=") && !sharedRoom;
   const answeredCount = Object.keys(answers).length;
   const complete = answeredCount === QUESTIONS.length;
@@ -195,6 +197,17 @@ export default function Home() {
   useEffect(() => {
     if (restored) sessionStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ answers, view }));
   }, [answers, restored, view]);
+
+  useEffect(() => {
+    if (!sharedRoom) return;
+    let active = true;
+    void rememberedProfile(sharedRoom).then((profile) => {
+      if (!active || !profile) return;
+      setAnswers(Object.fromEntries(QUESTIONS.map((question, index) => [question.id, profile.values[index]])));
+      setView("results");
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [sharedRoom]);
 
   const updateGroupShareLink = useCallback((link: string) => {
     setGroupShareLink(link);

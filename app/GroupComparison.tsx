@@ -100,6 +100,13 @@ function storedCredential(roomId: string) {
   }
 }
 
+export async function rememberedProfile(reference: RoomReference) {
+  const credential = storedCredential(reference.roomId);
+  if (!credential) return null;
+  const { profiles } = await requestProfiles(reference);
+  return profiles.find((profile) => profile.profileId === credential.profileId) ?? null;
+}
+
 export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareLink }: GroupComparisonProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [room, setRoom] = useState(initialRoom);
@@ -369,6 +376,15 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
     });
   };
 
+  const forgetDevice = () => {
+    if (!room || !credential) return;
+    const ownerWarning = credential.ownerSecret ? " You will also lose group moderation controls." : "";
+    if (!window.confirm(`This browser will stop recognizing you. Your profile stays in the group.${ownerWarning}`)) return;
+    localStorage.removeItem(credentialKey(room.roomId));
+    setCredential(null);
+    setNickname("");
+  };
+
   return (
     <section className="group-section" aria-labelledby="group-title">
       <div className="group-copy">
@@ -396,16 +412,19 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
         {room && !roomUnavailable ? (
           <>
             <div className="group-members" role="group" aria-label="Group members">
-              {profiles.length ? profiles.map((profile, index) => (
-                <span className="group-member" key={profile.profileId}>
+              {profiles.length ? profiles.map((profile, index) => {
+                const isYou = profile.profileId === credential?.profileId;
+                return <span className="group-member" key={profile.profileId}>
                   <button
                     className={hidden.has(profile.profileId) ? "muted" : ""}
                     type="button"
                     onClick={() => toggleProfile(profile.profileId)}
                     aria-pressed={!hidden.has(profile.profileId)}
+                    aria-label={`${profile.nickname}${isYou ? ", you" : ""}`}
                   >
                     <i style={{ background: COLORS[index % COLORS.length] }} />
                     {profile.nickname}
+                    {isYou ? <b className="group-you">You</b> : null}
                   </button>
                   {credential?.ownerSecret && profile.profileId !== credential.profileId ? (
                     <button
@@ -416,8 +435,8 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
                       aria-label={`Remove ${profile.nickname} from the group`}
                     >×</button>
                   ) : null}
-                </span>
-              )) : <span className="empty-group">No profiles yet.</span>}
+                </span>;
+              }) : <span className="empty-group">No profiles yet.</span>}
             </div>
             {credential?.ownerSecret && invalidProfileIds.length ? (
               <p className="invalid-profiles">
@@ -428,6 +447,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
             <div className="group-meta">
               <span>Unavailable after 30 days · encrypted records removed during routine cleanup</span>
               <span className="group-controls">
+                {localProfile ? <button type="button" onClick={forgetDevice}>Forget this device</button> : null}
                 {localProfile ? <button type="button" disabled={busy} onClick={() => void removeMine()}>Remove mine</button> : null}
                 {credential?.ownerSecret ? <button type="button" disabled={busy} onClick={() => void deleteRoom()}>Delete group</button> : null}
               </span>

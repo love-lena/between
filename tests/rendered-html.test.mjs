@@ -46,6 +46,7 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(page, /navigator\.clipboard\.writeText\(shareText\)/);
   assert.match(page, /between-profile-v1/);
   assert.match(page, /sessionStorage\.setItem/);
+  assert.match(page, /rememberedProfile\(sharedRoom\)/);
   assert.match(page, /This group link is incomplete or invalid/);
   assert.match(page, /LIVE COPY PREVIEW/);
   assert.match(page, /Revise answers/);
@@ -79,6 +80,8 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(comparison, /X-Room-Owner/);
   assert.match(comparison, /invalidProfileIds/);
   assert.match(comparison, /roomUnavailable/);
+  assert.match(comparison, /Forget this device/);
+  assert.match(comparison, /group-you/);
   assert.match(comparison, /setProfiles\(\[\]\)/);
   assert.match(comparison, /label\.toUpperCase\(\)\.split\(" "\)/);
   assert.match(comparison, /CanvasRenderingContext2D/);
