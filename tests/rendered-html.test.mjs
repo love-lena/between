@@ -80,7 +80,7 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(comparison, /invalidProfileIds/);
   assert.match(comparison, /roomUnavailable/);
   assert.match(comparison, /setProfiles\(\[\]\)/);
-  assert.match(comparison, /group-axis-key/);
+  assert.match(comparison, /label\.toUpperCase\(\)\.split\(" "\)/);
   assert.match(comparison, /CanvasRenderingContext2D/);
   assert.match(comparison, /overlaid seven-dimensional profiles/);
   assert.match(route, /MAX_PROFILES/);

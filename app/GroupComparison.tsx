@@ -164,7 +164,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
 
     context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
     context.lineJoin = "round";
-    context.font = '700 16px "Trebuchet MS", Arial';
+    context.font = '700 15px "Trebuchet MS", Arial';
     context.textAlign = "center";
     context.textBaseline = "middle";
 
@@ -182,7 +182,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
       context.stroke();
     }
 
-    labels.forEach((_, index) => {
+    labels.forEach((label, index) => {
       const axisEnd = point(index, INNER_RADIUS + OUTER_RADIUS);
       const labelPosition = point(index, INNER_RADIUS + OUTER_RADIUS + 36);
       context.beginPath();
@@ -193,7 +193,9 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
       context.stroke();
       context.fillStyle = "#28213d";
       context.textAlign = labelPosition.x > CENTER + 20 ? "right" : labelPosition.x < CENTER - 20 ? "left" : "center";
-      context.fillText(`Q${index + 1}`, labelPosition.x, labelPosition.y);
+      const [firstWord, ...rest] = label.toUpperCase().split(" ");
+      context.fillText(firstWord, labelPosition.x, labelPosition.y - 8);
+      context.fillText(rest.join(" "), labelPosition.x, labelPosition.y + 8);
     });
 
     profiles.forEach((profile, index) => {
@@ -443,9 +445,6 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
             aria-label={`${profiles.length} overlaid seven-dimensional profiles`}
             role="img"
           />
-          <ol className="group-axis-key" aria-label="Chart axes">
-            {labels.map((label, index) => <li key={label}><strong>Q{index + 1}</strong> {label}</li>)}
-          </ol>
         </div>
       ) : null}
     </section>
