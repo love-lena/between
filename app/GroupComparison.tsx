@@ -13,11 +13,7 @@ import {
 
 export type { RoomReference } from "./group-profile-codec";
 
-const CANVAS_SIZE = 620;
-const CENTER = CANVAS_SIZE / 2;
-const INNER_RADIUS = 42;
-const OUTER_RADIUS = 205;
-const COLORS = ["#ff5d73", "#5b4dff", "#d96800", "#11866f", "#9a3eaa", "#0072a8", "#a25b00", "#cf3974"];
+const BIRD_STRETCH = 2.4;
 
 class GroupRequestError extends Error {
   constructor(message: string, readonly status: number) {
@@ -32,37 +28,106 @@ type StoredCredential = {
 };
 
 type GroupComparisonProps = {
-  labels: string[];
   values: number[];
   initialRoom: RoomReference | null;
   baseUrl: string;
   onShareLink: (link: string) => void;
 };
 
-function point(index: number, radius: number) {
-  const angle = -Math.PI / 2 + (index * Math.PI * 2) / 7;
-  return {
-    x: CENTER + Math.cos(angle) * radius,
-    y: CENTER + Math.sin(angle) * radius,
-  };
+function profileColor(index: number) {
+  const hue = (345 + index * 137.508) % 360;
+  const saturation = 62 + (index % 3) * 4;
+  const lightness = 44 + (index % 2) * 9;
+  return `hsl(${hue.toFixed(1)} ${saturation}% ${lightness}%)`;
 }
 
-function drawPolygon(context: CanvasRenderingContext2D, values: number[], color: string) {
-  context.beginPath();
-  values.forEach((value, index) => {
-    const position = point(index, INNER_RADIUS + ((value - 1) / 6) * OUTER_RADIUS);
-    if (index === 0) context.moveTo(position.x, position.y);
-    else context.lineTo(position.x, position.y);
-  });
-  context.closePath();
-  context.globalAlpha = .1;
+function birdPath(context: CanvasRenderingContext2D, values: number[], color: string) {
+  const dimensions = values.map((value) => (value - 4) / 3);
+  const [identity, expression, orientation, drive, romance, relationship, exploration] = dimensions;
+  const bodyWidth = 24 + Math.abs(drive) * 12;
+  const bodyHeight = 34 + drive * 14;
+  const leftWing = 27 + Math.abs(romance) * 36 * BIRD_STRETCH;
+  const rightWing = 27 + Math.abs(relationship) * 36 * BIRD_STRETCH;
+  const tailLength = 20 + Math.abs(exploration) * 24 * BIRD_STRETCH;
+
+  context.save();
+  context.translate(90, 45);
+  context.scale(.68, .68);
+  context.rotate(identity * .38);
   context.fillStyle = color;
-  context.fill();
-  context.globalAlpha = .9;
   context.strokeStyle = color;
-  context.lineWidth = 3;
-  context.stroke();
+  context.lineJoin = "round";
+  context.lineCap = "round";
+
+  context.globalAlpha = .22;
+  context.beginPath();
+  context.ellipse(0, 12, bodyWidth, bodyHeight, 0, 0, Math.PI * 2);
+  context.fill();
   context.globalAlpha = 1;
+  context.lineWidth = 2.5;
+  context.stroke();
+
+  const beakSide = orientation < 0 ? -1 : 1;
+  const beakLength = 17 + Math.abs(orientation) * 29 * BIRD_STRETCH;
+  context.globalAlpha = .8;
+  context.beginPath();
+  context.moveTo(beakSide * bodyWidth * .8, -12);
+  context.lineTo(beakSide * (bodyWidth + beakLength), -5);
+  context.lineTo(beakSide * bodyWidth * .8, 2);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.globalAlpha = .24;
+  context.beginPath();
+  context.moveTo(-bodyWidth * .65, 0);
+  context.quadraticCurveTo(-leftWing, -romance * 23, -leftWing - 8, 31 + romance * 18);
+  context.quadraticCurveTo(-bodyWidth, 34, -bodyWidth * .35, 17);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.beginPath();
+  context.moveTo(bodyWidth * .65, 0);
+  context.quadraticCurveTo(rightWing, -relationship * 23, rightWing + 8, 31 + relationship * 18);
+  context.quadraticCurveTo(bodyWidth, 34, bodyWidth * .35, 17);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.globalAlpha = 1;
+  const tailSpread = 12 + Math.abs(expression) * 15 * BIRD_STRETCH;
+  [-1, 0, 1].forEach((offset) => {
+    context.beginPath();
+    context.moveTo(offset * 7, bodyHeight * .72);
+    context.lineTo(offset * tailSpread + expression * 7, bodyHeight + tailLength + Math.abs(offset) * 5);
+    context.stroke();
+  });
+
+  context.fillStyle = "#28213d";
+  context.beginPath();
+  context.arc(beakSide * 9, -17, 3, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+}
+
+function ProfileBird({ profile, color, muted }: { profile: GroupProfile; color: string; muted: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    birdPath(context, profile.values, color);
+  }, [color, profile.values]);
+
+  return (
+    <figure className={muted ? "profile-bird muted" : "profile-bird"}>
+      <canvas ref={canvasRef} width={180} height={180} role="img" aria-label={`${profile.nickname}'s seven-dimensional profile bird`} />
+      <figcaption>{profile.nickname}</figcaption>
+    </figure>
+  );
 }
 
 async function groupHeaders(reference: RoomReference, extra?: HeadersInit) {
@@ -107,8 +172,7 @@ export async function rememberedProfile(reference: RoomReference) {
   return profiles.find((profile) => profile.profileId === credential.profileId) ?? null;
 }
 
-export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareLink }: GroupComparisonProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: GroupComparisonProps) {
   const [room, setRoom] = useState(initialRoom);
   const [profiles, setProfiles] = useState<GroupProfile[]>([]);
   const [invalidProfileIds, setInvalidProfileIds] = useState<string[]>([]);
@@ -162,53 +226,6 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
       window.clearInterval(timer);
     };
   }, [room]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-
-    context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-    context.lineJoin = "round";
-    context.font = '700 15px "Trebuchet MS", Arial';
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-
-    for (let ring = 1; ring <= 4; ring += 1) {
-      const radius = INNER_RADIUS + (ring / 4) * OUTER_RADIUS;
-      context.beginPath();
-      for (let index = 0; index < 7; index += 1) {
-        const position = point(index, radius);
-        if (index === 0) context.moveTo(position.x, position.y);
-        else context.lineTo(position.x, position.y);
-      }
-      context.closePath();
-      context.strokeStyle = ring === 4 ? "#665d78" : "#a899de";
-      context.lineWidth = 1;
-      context.stroke();
-    }
-
-    labels.forEach((label, index) => {
-      const axisEnd = point(index, INNER_RADIUS + OUTER_RADIUS);
-      const labelPosition = point(index, INNER_RADIUS + OUTER_RADIUS + 36);
-      context.beginPath();
-      context.moveTo(CENTER, CENTER);
-      context.lineTo(axisEnd.x, axisEnd.y);
-      context.strokeStyle = "#a899de";
-      context.lineWidth = 1;
-      context.stroke();
-      context.fillStyle = "#28213d";
-      context.textAlign = labelPosition.x > CENTER + 20 ? "right" : labelPosition.x < CENTER - 20 ? "left" : "center";
-      const [firstWord, ...rest] = label.toUpperCase().split(" ");
-      context.fillText(firstWord, labelPosition.x, labelPosition.y - 8);
-      context.fillText(rest.join(" "), labelPosition.x, labelPosition.y + 8);
-    });
-
-    profiles.forEach((profile, index) => {
-      if (!hidden.has(profile.profileId)) drawPolygon(context, profile.values, COLORS[index % COLORS.length]);
-    });
-  }, [hidden, labels, profiles]);
 
   const localProfile = credential ? profiles.find((profile) => profile.profileId === credential.profileId) : null;
 
@@ -389,7 +406,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
     <section className="group-section" aria-labelledby="group-title">
       <div className="group-copy">
         <h2 id="group-title">Friend group</h2>
-        <p>{roomUnavailable ? "This group has expired or was deleted." : room ? "Everyone with this link can add a profile and see the shapes together." : "Start a private group link, then pass it around."}</p>
+        <p>{roomUnavailable ? "This group has expired or was deleted." : room ? "Everyone with this link can add a profile bird and see the flock together." : "Start a private group link, then pass it around."}</p>
 
         <div className="group-form">
           <label htmlFor="group-nickname">Nickname</label>
@@ -422,7 +439,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
                     aria-pressed={!hidden.has(profile.profileId)}
                     aria-label={`${profile.nickname}${isYou ? ", you" : ""}`}
                   >
-                    <i style={{ background: COLORS[index % COLORS.length] }} />
+                    <i style={{ background: profileColor(index) }} />
                     {profile.nickname}
                     {isYou ? <b className="group-you">You</b> : null}
                   </button>
@@ -458,13 +475,16 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
 
       {room && !roomUnavailable && profiles.length ? (
         <div className="comparison-chart group-chart">
-          <canvas
-            ref={canvasRef}
-            width={CANVAS_SIZE}
-            height={CANVAS_SIZE}
-            aria-label={`${profiles.length} overlaid seven-dimensional profiles`}
-            role="img"
-          />
+          <div className="profile-birds" aria-label={`${profiles.length} seven-dimensional profile birds`} role="group">
+            {profiles.map((profile, index) => (
+              <ProfileBird
+                key={profile.profileId}
+                profile={profile}
+                color={profileColor(index)}
+                muted={hidden.has(profile.profileId)}
+              />
+            ))}
+          </div>
         </div>
       ) : null}
     </section>

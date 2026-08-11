@@ -111,7 +111,6 @@ const QUESTIONS: Question[] = [
   },
 ];
 
-const DIMENSION_LABELS = QUESTIONS.map((question) => question.title);
 const PROFILE_STORAGE_KEY = "between-profile-v1";
 
 const VALUE_STRENGTHS = [
@@ -353,7 +352,6 @@ export default function Home() {
           </div>
 
           <GroupComparison
-            labels={DIMENSION_LABELS}
             values={QUESTIONS.map((question) => answers[question.id])}
             initialRoom={sharedRoom}
             baseUrl={shareBaseUrl}

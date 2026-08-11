@@ -83,9 +83,11 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(comparison, /Forget this device/);
   assert.match(comparison, /group-you/);
   assert.match(comparison, /setProfiles\(\[\]\)/);
-  assert.match(comparison, /label\.toUpperCase\(\)\.split\(" "\)/);
+  assert.match(comparison, /BIRD_STRETCH = 2\.4/);
+  assert.match(comparison, /profileColor\(index\)/);
+  assert.match(comparison, /ProfileBird/);
   assert.match(comparison, /CanvasRenderingContext2D/);
-  assert.match(comparison, /overlaid seven-dimensional profiles/);
+  assert.match(comparison, /seven-dimensional profile birds/);
   assert.match(route, /MAX_PROFILES/);
   assert.match(layout, /title: "Between — Gender and sexuality profile"/);
 });
