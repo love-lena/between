@@ -36,10 +36,11 @@ test("server-renders all seven gender and sexuality dimensions", async () => {
 });
 
 test("source includes encrypted friend groups and the copyable result flow", async () => {
-  const [page, comparison, birds, route, layout] = await Promise.all([
+  const [page, comparison, birds, radar, route, layout] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/GroupComparison.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/ProfileBird.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/GroupRadar.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/api/groups/[roomId]/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
   ]);
@@ -91,6 +92,10 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(comparison, /ProfileBird/);
   assert.match(birds, /CanvasRenderingContext2D/);
   assert.match(comparison, /seven-dimensional profile birds/);
+  assert.match(comparison, /canViewGroup/);
+  assert.match(comparison, /Add your name to join before seeing the flock/);
+  assert.match(radar, /overlaid seven-dimensional profiles/);
+  assert.match(radar, /window\.devicePixelRatio/);
   assert.match(route, /MAX_PROFILES/);
   assert.match(layout, /title: "Between — Gender and sexuality profile"/);
 });

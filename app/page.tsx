@@ -112,6 +112,7 @@ const QUESTIONS: Question[] = [
 ];
 
 const PROFILE_STORAGE_KEY = "between-profile-v1";
+const QUESTION_LABELS = QUESTIONS.map((question) => question.title);
 
 const VALUE_STRENGTHS = [
   "Strongly",
@@ -357,6 +358,7 @@ export default function Home() {
           </div>
 
           <GroupComparison
+            labels={QUESTION_LABELS}
             values={QUESTIONS.map((question) => answers[question.id])}
             initialRoom={sharedRoom}
             baseUrl={shareBaseUrl}

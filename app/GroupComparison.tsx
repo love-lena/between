@@ -10,6 +10,7 @@ import {
   type GroupProfile,
   type RoomReference,
 } from "./group-profile-codec";
+import { GroupRadar } from "./GroupRadar";
 import { ProfileBird, profileColor } from "./ProfileBird";
 
 export type { RoomReference } from "./group-profile-codec";
@@ -27,6 +28,7 @@ type StoredCredential = {
 };
 
 type GroupComparisonProps = {
+  labels: string[];
   values: number[];
   initialRoom: RoomReference | null;
   baseUrl: string;
@@ -75,13 +77,14 @@ export async function rememberedProfile(reference: RoomReference) {
   return profiles.find((profile) => profile.profileId === credential.profileId) ?? null;
 }
 
-export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: GroupComparisonProps) {
+export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareLink }: GroupComparisonProps) {
   const [room, setRoom] = useState(initialRoom);
   const [profiles, setProfiles] = useState<GroupProfile[]>([]);
   const [invalidProfileIds, setInvalidProfileIds] = useState<string[]>([]);
   const [credential, setCredential] = useState<StoredCredential | null>(() => (
     typeof window !== "undefined" && initialRoom ? storedCredential(initialRoom.roomId) : null
   ));
+  const [loadingProfiles, setLoadingProfiles] = useState(Boolean(initialRoom && credential));
   const [nickname, setNickname] = useState("");
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
@@ -99,7 +102,7 @@ export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: G
   }, [baseUrl, onShareLink, room]);
 
   useEffect(() => {
-    if (!room) return;
+    if (!room || !credential) return;
     let active = true;
     const refresh = async () => {
       try {
@@ -108,6 +111,7 @@ export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: G
           applyProfiles(next);
           setError("");
           setRoomUnavailable(false);
+          setLoadingProfiles(false);
         }
       } catch (caught) {
         if (active) {
@@ -119,6 +123,7 @@ export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: G
             setInvalidProfileIds([]);
             onShareLink("");
           }
+          setLoadingProfiles(false);
         }
       }
     };
@@ -128,9 +133,10 @@ export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: G
       active = false;
       window.clearInterval(timer);
     };
-  }, [applyProfiles, onShareLink, room]);
+  }, [applyProfiles, credential, onShareLink, room]);
 
   const localProfile = credential ? profiles.find((profile) => profile.profileId === credential.profileId) : null;
+  const canViewGroup = Boolean(localProfile);
 
   const saveProfile = async () => {
     if (roomUnavailable) return;
@@ -303,13 +309,15 @@ export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: G
     localStorage.removeItem(credentialKey(room.roomId));
     setCredential(null);
     setNickname("");
+    setProfiles([]);
+    setInvalidProfileIds([]);
   };
 
   return (
     <section className="group-section" aria-labelledby="group-title">
       <div className="group-copy">
         <h2 id="group-title">Friend group</h2>
-        <p>{roomUnavailable ? "This group has expired or was deleted." : room ? "Everyone with this link can add a profile bird and see the flock together." : "Start a private group link, then pass it around."}</p>
+        <p>{roomUnavailable ? "This group has expired or was deleted." : loadingProfiles ? "Finding your profile…" : room && !canViewGroup ? "Add your name to join before seeing the flock." : room ? "Everyone with this link can add a profile bird and see the flock together." : "Start a private group link, then pass it around."}</p>
 
         <div className="group-form">
           <label htmlFor="group-nickname">Nickname</label>
@@ -317,19 +325,20 @@ export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: G
             <input
               id="group-nickname"
               value={nickname}
+              required
               maxLength={24}
               placeholder={localProfile?.nickname ?? "Your name here"}
               onChange={(event) => setNickname(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter") void saveProfile(); }}
             />
-            <button type="button" disabled={busy || roomUnavailable} onClick={saveProfile}>
+            <button type="button" disabled={busy || roomUnavailable || (!localProfile && !nickname.trim())} onClick={saveProfile}>
               {busy ? "Saving…" : localProfile ? "Update mine" : room ? "Add me" : "Start group"}
             </button>
           </div>
           <span className="group-error" role="status">{error}</span>
         </div>
 
-        {room && !roomUnavailable ? (
+        {room && !roomUnavailable && canViewGroup ? (
           <>
             <div className="group-members" role="group" aria-label="Group members">
               {profiles.length ? profiles.map((profile, index) => {
@@ -376,17 +385,22 @@ export function GroupComparison({ values, initialRoom, baseUrl, onShareLink }: G
         ) : null}
       </div>
 
-      {room && !roomUnavailable && profiles.length ? (
-        <div className="comparison-chart group-chart">
-          <div className="profile-birds" aria-label={`${profiles.length} seven-dimensional profile birds`} role="group">
-            {profiles.map((profile, index) => (
-              <ProfileBird
-                key={profile.profileId}
-                profile={profile}
-                color={profileColor(index)}
-                muted={hidden.has(profile.profileId)}
-              />
-            ))}
+      {room && !roomUnavailable && canViewGroup && profiles.length ? (
+        <div className="group-visuals">
+          <div className="comparison-chart bird-chart">
+            <div className="profile-birds" aria-label={`${profiles.length} seven-dimensional profile birds`} role="group">
+              {profiles.map((profile, index) => (
+                <ProfileBird
+                  key={profile.profileId}
+                  profile={profile}
+                  color={profileColor(index)}
+                  muted={hidden.has(profile.profileId)}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="comparison-chart radar-chart">
+            <GroupRadar labels={labels} profiles={profiles} hidden={hidden} />
           </div>
         </div>
       ) : null}
