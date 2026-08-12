@@ -113,6 +113,7 @@ const QUESTIONS: Question[] = [
 
 const PROFILE_STORAGE_KEY = "between-profile-v1";
 const QUESTION_LABELS = QUESTIONS.map((question) => question.title);
+const QUESTION_AXES = QUESTIONS.map((question) => ({ left: question.shortLeft, right: question.shortRight }));
 
 const VALUE_STRENGTHS = [
   "Strongly",
@@ -163,6 +164,7 @@ export default function Home() {
   const [restored, setRestored] = useState(false);
   const [copied, setCopied] = useState(false);
   const [groupShareLink, setGroupShareLink] = useState("");
+  const [inspectedProfile, setInspectedProfile] = useState<{ nickname: string; values: number[] } | null>(null);
   const [shareBaseUrl, hash] = useSyncExternalStore(subscribeToLocation, locationSnapshot, () => "\n").split("\n", 2);
   const sharedRoom = useMemo<RoomReference | null>(() => {
     const roomMatch = hash.match(/^#group=([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/);
@@ -172,6 +174,7 @@ export default function Home() {
   const answeredCount = Object.keys(answers).length;
   const complete = answeredCount === QUESTIONS.length;
   const shareText = makeShareText(answers, groupShareLink);
+  const displayedValues = inspectedProfile?.values ?? QUESTIONS.map((question) => answers[question.id]);
 
   useEffect(() => {
     let active = true;
@@ -332,12 +335,12 @@ export default function Home() {
         <section className="results" id="top">
           <div className="results-heading">
             <h1>Gender & sexuality profile</h1>
-            <p>Each marker reflects a current self-description. No position is a diagnosis, score, or ideal.</p>
+            <p>{inspectedProfile ? `Viewing ${inspectedProfile.nickname}. Tap their bird again to return to yours.` : "Each marker reflects a current self-description. No position is a diagnosis, score, or ideal."}</p>
           </div>
 
           <div className="profile-card" role="region" aria-label="Spectrum result profile">
-            {QUESTIONS.map((question) => {
-              const value = answers[question.id];
+            {QUESTIONS.map((question, index) => {
+              const value = displayedValues[index];
               return (
                 <div className="profile-row" key={question.id}>
                   <div className="profile-label"><span>{question.shortLeft}</span><span>{question.shortRight}</span></div>
@@ -353,16 +356,18 @@ export default function Home() {
           </div>
 
           <div className="result-actions">
-            <button className="text-button" type="button" onClick={() => setView("quiz")}>← Revise answers</button>
+            <button className="text-button" type="button" onClick={() => { setInspectedProfile(null); setView("quiz"); }}>← Revise answers</button>
             <p>Group profiles are encrypted before saving.</p>
           </div>
 
           <GroupComparison
             labels={QUESTION_LABELS}
+            axes={QUESTION_AXES}
             values={QUESTIONS.map((question) => answers[question.id])}
             initialRoom={sharedRoom}
             baseUrl={shareBaseUrl}
             onShareLink={updateGroupShareLink}
+            onInspectProfile={(profile) => setInspectedProfile(profile ? { nickname: profile.nickname, values: profile.values } : null)}
           />
 
           <div className="share-section">

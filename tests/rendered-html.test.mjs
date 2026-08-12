@@ -100,6 +100,19 @@ test("source includes encrypted friend groups and the copyable result flow", asy
   assert.match(layout, /title: "Between — Gender and sexuality profile"/);
 });
 
+test("group birds inspect profiles and explain radar axes", async () => {
+  const [comparison, radar, bird] = await Promise.all([
+    readFile(new URL("../app/GroupComparison.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/GroupRadar.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/ProfileBird.tsx", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(comparison, /onInspectProfile/);
+  assert.match(comparison, /Radar chart axis meanings/);
+  assert.match(radar, /profile\.profileId === selectedId/);
+  assert.match(bird, /aria-pressed=\{selected\}/);
+});
+
 test("source contains the launch-blocker protections", async () => {
   const [createRoute, roomRoute, security, codec, schema, worker, pkg] = await Promise.all([
     readFile(new URL("../app/api/groups/route.ts", import.meta.url), "utf8"),

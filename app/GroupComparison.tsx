@@ -29,10 +29,12 @@ type StoredCredential = {
 
 type GroupComparisonProps = {
   labels: string[];
+  axes: { left: string; right: string }[];
   values: number[];
   initialRoom: RoomReference | null;
   baseUrl: string;
   onShareLink: (link: string) => void;
+  onInspectProfile: (profile: GroupProfile | null) => void;
 };
 
 async function groupHeaders(reference: RoomReference, extra?: HeadersInit) {
@@ -77,7 +79,7 @@ export async function rememberedProfile(reference: RoomReference) {
   return profiles.find((profile) => profile.profileId === credential.profileId) ?? null;
 }
 
-export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareLink }: GroupComparisonProps) {
+export function GroupComparison({ labels, axes, values, initialRoom, baseUrl, onShareLink, onInspectProfile }: GroupComparisonProps) {
   const [room, setRoom] = useState(initialRoom);
   const [profiles, setProfiles] = useState<GroupProfile[]>([]);
   const [invalidProfileIds, setInvalidProfileIds] = useState<string[]>([]);
@@ -87,6 +89,7 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
   const [loadingProfiles, setLoadingProfiles] = useState(Boolean(initialRoom && credential));
   const [nickname, setNickname] = useState("");
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [roomUnavailable, setRoomUnavailable] = useState(false);
@@ -302,6 +305,19 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
     });
   };
 
+  const inspectProfile = (profile: GroupProfile) => {
+    const nextId = selectedId === profile.profileId ? null : profile.profileId;
+    setSelectedId(nextId);
+    if (nextId) {
+      setHidden((current) => {
+        const next = new Set(current);
+        next.delete(nextId);
+        return next;
+      });
+    }
+    onInspectProfile(nextId ? profile : null);
+  };
+
   const forgetDevice = () => {
     if (!room || !credential) return;
     const ownerWarning = credential.ownerSecret ? " You will also lose group moderation controls." : "";
@@ -395,12 +411,22 @@ export function GroupComparison({ labels, values, initialRoom, baseUrl, onShareL
                   profile={profile}
                   color={profileColor(index)}
                   muted={hidden.has(profile.profileId)}
+                  selected={selectedId === profile.profileId}
+                  onSelect={() => inspectProfile(profile)}
                 />
               ))}
             </div>
           </div>
           <div className="comparison-chart radar-chart">
-            <GroupRadar labels={labels} profiles={profiles} hidden={hidden} />
+            <GroupRadar labels={labels} profiles={profiles} hidden={hidden} selectedId={selectedId} />
+            <div className="radar-key" aria-label="Radar chart axis meanings" role="list">
+              {labels.map((label, index) => (
+                <div key={label} role="listitem">
+                  <b>{label}</b>
+                  <span>{axes[index].left} ↔ {axes[index].right}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       ) : null}

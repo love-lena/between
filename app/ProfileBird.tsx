@@ -84,7 +84,19 @@ function birdPath(context: CanvasRenderingContext2D, values: number[], color: st
   context.restore();
 }
 
-export function ProfileBird({ profile, color, muted = false }: { profile: GroupProfile; color: string; muted?: boolean }) {
+export function ProfileBird({
+  profile,
+  color,
+  muted = false,
+  selected = false,
+  onSelect,
+}: {
+  profile: GroupProfile;
+  color: string;
+  muted?: boolean;
+  selected?: boolean;
+  onSelect?: () => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -109,9 +121,11 @@ export function ProfileBird({ profile, color, muted = false }: { profile: GroupP
   }, [color, profile.values]);
 
   return (
-    <figure className={muted ? "profile-bird muted" : "profile-bird"}>
-      <canvas ref={canvasRef} role="img" aria-label={`${profile.nickname}'s seven-dimensional profile bird`} />
-      <figcaption>{profile.nickname}</figcaption>
+    <figure className={`profile-bird${muted ? " muted" : ""}${selected ? " selected" : ""}`}>
+      <button type="button" onClick={onSelect} aria-pressed={selected} aria-label={`View ${profile.nickname}'s profile`}>
+        <canvas ref={canvasRef} role="img" aria-label={`${profile.nickname}'s seven-dimensional profile bird`} />
+        <figcaption>{profile.nickname}</figcaption>
+      </button>
     </figure>
   );
 }
